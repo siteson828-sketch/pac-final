@@ -468,6 +468,13 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
                   {coResult.data.printful_order_id ? ` · Printful ${coResult.data.printful_order_id}` : ''}
                 </p>
               )}
+              {coResult.ok && (
+                <div style={{ border: '1px solid var(--line)', borderTop: '2px solid var(--gold)', borderRadius: 'var(--radius)', padding: '14px 16px', textAlign: 'center', width: '100%' }}>
+                  <div style={{ fontFamily: 'var(--serif)', fontSize: 18, marginBottom: 6 }}>Save on your next order, and help Asheville kids</div>
+                  <p className="co-note" style={{ marginBottom: 10 }}>Give monthly to school arts programs and get 15%, 25% or 40% off every print and gift.</p>
+                  <a className="co-btn" href="/pricing" style={{ display: 'block', textDecoration: 'none' }}>See monthly giving</a>
+                </div>
+              )}
               <button className="co-btn" onClick={close}>Done</button>
             </div>
           )}

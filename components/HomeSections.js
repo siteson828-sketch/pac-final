@@ -10,9 +10,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 
 const GIVE = 0.35;
 const TIERS = [
-  { key: 'explorer',  name: 'Explorer',  price: 9.99,  perk: 'Order prints & gifts, all-access browsing' },
-  { key: 'collector', name: 'Collector', price: 19.99, perk: '10% off every order', popular: true },
-  { key: 'patron',    name: 'Patron',    price: 49.99, perk: '20% off every order' },
+  { key: 'explorer',  name: 'Friend',  price: 9.99,  perk: '15% off every order' },
+  { key: 'collector', name: 'Supporter', price: 19.99, perk: '25% off every order', popular: true },
+  { key: 'patron',    name: 'Patron',    price: 49.99, perk: '40% off every order' },
 ];
 // Same amounts as lib/giving.js (kept literal so the page never miscalculates a cent).
 const SET_ASIDE = { explorer: 3.5, collector: 7.0, patron: 17.5 };

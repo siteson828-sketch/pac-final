@@ -7,7 +7,7 @@ import { db } from '../lib/authdb';
 import { givingForTier, givingLocationMessage, publicGivingTotal } from '../lib/giving';
 import { fbTrack } from '../lib/fbpixel';
 
-const TIER_NAMES = { explorer: 'Explorer', collector: 'Collector', patron: 'Patron' };
+const TIER_NAMES = { explorer: 'Friend', collector: 'Supporter', patron: 'Patron' };
 const TIER_PRICE = { explorer: 9.99, collector: 19.99, patron: 49.99 };
 
 export default function OrderSuccess({ tier, giving, locationMessage, members }) {

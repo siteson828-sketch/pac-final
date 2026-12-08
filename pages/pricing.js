@@ -56,36 +56,31 @@ export default function Pricing() {
 
   const tiers = [
     {
-      name: 'Explorer',
+      name: 'Friend',
       price: '$9.99',
       period: 'per month',
       color: '#8A8178',
       gives: '$3.50/month goes to Asheville kids',
       features: [
-        'Browse 2 million+ artworks from 120+ museums',
-        'AI-powered search',
-        'Gigapixel zoom viewer',
-        'Free screen quality downloads',
-        'Order prints and merchandise at full price',
+        '15% off every print and gift, every month',
         '$3.50/month supports Asheville kids arts education',
       ],
-      cta: 'Start exploring',
+      cta: 'Give monthly',
       key: 'explorer',
       paid: true,
       highlighted: false,
     },
     {
-      name: 'Collector',
+      name: 'Supporter',
       price: '$19.99',
       period: 'per month',
       color: '#B8942A',
       gives: '$7.00/month goes to Asheville kids',
       features: [
-        'Everything in Explorer',
-        '10% discount on all orders',
+        '25% off every print and gift, every month',
         '$7.00/month supports Asheville kids arts education',
       ],
-      cta: 'Start collecting',
+      cta: 'Give monthly',
       key: 'collector',
       paid: true,
       highlighted: true,
@@ -97,12 +92,11 @@ export default function Pricing() {
       color: '#F0EAD8',
       gives: '$17.50/month goes to Asheville kids',
       features: [
-        'Everything in Collector',
-        '20% discount on all orders',
+        '40% off every print and gift, every month',
         'Priority support',
         '$17.50/month supports Asheville kids arts education',
       ],
-      cta: 'Become a patron',
+      cta: 'Give monthly',
       key: 'patron',
       paid: true,
       highlighted: false,
@@ -186,12 +180,12 @@ export default function Pricing() {
         </div>
 
         <div style={{ textAlign: 'center', marginBottom: 64 }}>
-          <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.24em', textTransform: 'uppercase', color: 'var(--gold-bright)', marginBottom: 18 }}>Simple Pricing</div>
+          <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.24em', textTransform: 'uppercase', color: 'var(--gold-bright)', marginBottom: 18 }}>Monthly giving</div>
           <h1 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(38px,5vw,64px)', fontWeight: 400, marginBottom: 18, lineHeight: 1.06 }}>
-            Access the World&apos;s Art
+            Give monthly. Save on every print.
           </h1>
           <p style={{ fontSize: 16, color: 'var(--muted-solid)', maxWidth: 520, margin: '0 auto', lineHeight: 1.8 }}>
-            Browsing, AI search, gigapixel zoom, and full-resolution downloads are free for everyone. Sign in to order museum-quality prints — members get a discount, and 35% of every membership supports arts education for Asheville kids.
+            Everything on the site is free to browse, and you never need a membership to order. Choose a monthly gift to Asheville school arts programs and get a discount on every print and gift while you give.
           </p>
           {error && (
             <div style={{ marginTop: 22, display: 'inline-block', background: 'rgba(180,60,40,0.14)', border: '1px solid rgba(200,80,60,0.4)', color: '#E0A090', borderRadius: 'var(--radius)', padding: '10px 16px', fontSize: 13 }}>
