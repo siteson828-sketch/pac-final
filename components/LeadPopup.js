@@ -15,14 +15,18 @@ export default function LeadPopup() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const [owner, setOwner] = useState(false);
+
   useEffect(() => {
-    // The free sign-up popup is hidden from visitors. Only the site owner (OWNER_EMAILS) sees it.
-    if (localStorage.getItem('pac_lead_captured')) return;
-    let timer; let dead = false;
-    fetch('/api/is-owner').then(r => r.json()).then(d => {
-      if (dead || !d?.owner) return;
-      timer = setTimeout(() => setShow(true), 8000);
-    }).catch(() => {});
+    // Visitors get the paid-membership offer; the free sign-up form is for the owner only (OWNER_EMAILS).
+    if (localStorage.getItem('pac_lead_captured') || sessionStorage.getItem('pac_popup_seen')) return;
+    let dead = false;
+    const timer = setTimeout(() => {
+      if (dead) return;
+      sessionStorage.setItem('pac_popup_seen', '1');
+      setShow(true);
+    }, 8000);
+    fetch('/api/is-owner').then(r => r.json()).then(d => { if (!dead && d?.owner) setOwner(true); }).catch(() => {});
     return () => { dead = true; clearTimeout(timer); };
   }, []);
 
@@ -105,9 +109,16 @@ export default function LeadPopup() {
               Thank you! We will be in touch with exclusive collections and offers.
             </p>
           </div>
+        ) : !owner ? (
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: 10, fontWeight: 600 }}>Membership</div>
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 28, fontWeight: 500, color: 'var(--ink)', marginBottom: 10, lineHeight: 1.15 }}>Become a member,<br/>from $9.99 a month</div>
+            <p style={{ fontSize: 13, color: 'var(--muted-solid)', lineHeight: 1.6, marginBottom: 16 }}>Order prints and merchandise from over two million works, and help fund arts education for Asheville kids.</p>
+            <a href="/pricing" style={{ display: 'block', background: 'var(--gold)', color: 'var(--ivory)', padding: 13, borderRadius: 'var(--radius)', fontSize: 11, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', textDecoration: 'none' }}>See membership plans →</a>
+          </div>
         ) : (
           <>
-            {/* HEADER */}
+            {/* HEADER (owner only: free sign-up) */}
             <div style={{ textAlign: 'center', marginBottom: 24 }}>
               <div style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: 10, fontWeight: 600 }}>
                 Exclusive Access
