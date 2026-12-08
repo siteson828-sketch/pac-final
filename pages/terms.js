@@ -24,6 +24,9 @@ export default function Terms() {
       <p>Monthly giving plans (Friend, Supporter, Patron) are subscriptions billed monthly through Stripe until you cancel. Cancel any time from your account billing portal; cancellation takes effect at the end of the paid period and past payments are not refunded. While a plan is active it gives a percentage off eligible orders (15%, 25% or 40% depending on the plan). Discounts have no cash value, may not be combined with other offers, and may change for future billing periods with notice.</p>
       <p>We set aside a share of each plan fee for arts education programs for children in Asheville and Buncombe County, North Carolina. Great Art Classics is not currently a registered charity, so plan payments are <strong>not tax-deductible</strong> charitable donations. We are working with local schools and arts organizations to deliver these funds, and we will report on what has been given.</p>
 
+      <H>Text message program</H>
+      <p>By opting in at greatartclassics.org/sms you agree to receive recurring automated marketing texts from Great Art Classics, such as offers, new collections and gift deadlines. Consent is not a condition of purchase. Message frequency varies. Message and data rates may apply. Reply STOP at any time to unsubscribe, or HELP for help, or email hello@publicartcollections.net. Carriers are not liable for delayed or undelivered messages. See our Privacy Policy for how we handle your information.</p>
+
       <H>Acceptable use</H>
       <p>Do not misuse the Site: no scraping at a volume that harms service, no attempts to break security, no unlawful use, and no uploading content you do not have the right to use.</p>
 

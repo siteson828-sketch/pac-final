@@ -14,6 +14,9 @@ export default function Privacy() {
       <H>Who we share it with</H>
       <p>Only service providers who help us operate: Stripe (payments), Printful (printing and shipping, which receives your shipping details), Resend (email), Vercel and Neon (hosting and database), and analytics and advertising tools such as Meta. They may use data only to provide their services. We may also disclose information if the law requires it.</p>
 
+      <H>Text messages (SMS)</H>
+      <p>If you opt in at greatartclassics.org/sms, we use your mobile number to send recurring marketing texts. Message frequency varies; message and data rates may apply. Reply STOP to cancel or HELP for help. We do not sell or share mobile numbers or text-messaging consent with third parties or affiliates for their marketing purposes. Consent to texts is not a condition of any purchase.</p>
+
       <H>Cookies</H>
       <p>We use cookies to keep you signed in, remember your cart and measure traffic. You can block cookies in your browser, but sign-in and checkout may not work without them.</p>
 
