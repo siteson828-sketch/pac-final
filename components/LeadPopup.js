@@ -16,12 +16,14 @@ export default function LeadPopup() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    // Don't show if already submitted this session
+    // The free sign-up popup is hidden from visitors. Only the site owner (OWNER_EMAILS) sees it.
     if (localStorage.getItem('pac_lead_captured')) return;
-
-    // Show after 8 seconds
-    const timer = setTimeout(() => setShow(true), 8000);
-    return () => clearTimeout(timer);
+    let timer; let dead = false;
+    fetch('/api/is-owner').then(r => r.json()).then(d => {
+      if (dead || !d?.owner) return;
+      timer = setTimeout(() => setShow(true), 8000);
+    }).catch(() => {});
+    return () => { dead = true; clearTimeout(timer); };
   }, []);
 
   async function handleSubmit(e) {
