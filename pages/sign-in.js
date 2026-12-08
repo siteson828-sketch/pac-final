@@ -27,7 +27,7 @@ export default function SignInPage() {
     setBusy(true);
     try {
       const res = await signIn('credentials', { redirect: false, email: email.trim(), password });
-      if (res?.error) setError('That email and password do not match. Check them and try again.');
+      if (res?.error) { try { sessionStorage.setItem('gac_email', email.trim()); } catch (e2) {} setError('mismatch'); }
       else router.replace(safeCallback(router.query.callbackUrl));
     } catch (err) {
       setError('We could not reach the server. Check your connection and try again.');
@@ -50,7 +50,13 @@ export default function SignInPage() {
           <input type="email" value={email} onChange={e => setEmail(e.target.value)} required style={input} autoComplete="email" />
           <label style={label}>Password</label>
           <input type="password" value={password} onChange={e => setPassword(e.target.value)} required style={input} autoComplete="current-password" />
-          {error && <div style={errBox}>{error}</div>}
+          {router.query.reset && !error && <div style={okBox}>Your password was updated. Sign in with your new password.</div>}
+          {error === 'mismatch' ? (
+            <div style={errBox}>
+              <b>That email and password don&apos;t match.</b> Check for typos, or <a href="/forgot-password" style={{ ...link, textDecoration: 'underline' }}>reset your password</a>. We&apos;ll email you a link to choose a new one. No account yet? <a href="/sign-up" style={{ ...link, textDecoration: 'underline' }}>Create one</a>.
+            </div>
+          ) : error ? <div style={errBox}>{error}</div> : null}
+          <div style={{ textAlign: 'right', marginTop: 10 }}><a href="/forgot-password" style={{ ...link, fontSize: 12 }}>Forgot your password?</a></div>
           <button type="submit" disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.6 : 1 }}>
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
@@ -73,5 +79,6 @@ const label = { display: 'block', fontSize: 10, fontWeight: 600, textTransform: 
 const input = { width: '100%', boxSizing: 'border-box', background: '#1A1714', border: '1px solid rgba(240,234,214,0.2)', borderRadius: 'var(--radius)', padding: '12px 13px', color: '#F5F1E8', fontSize: 14, outline: 'none', fontFamily: 'var(--sans)' };
 const primaryBtn = { width: '100%', marginTop: 26, background: 'var(--gold-bright)', color: 'var(--charcoal)', border: 'none', borderRadius: 'var(--radius)', padding: '13px', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.14em', cursor: 'pointer', fontFamily: 'var(--sans)' };
 const errBox = { marginTop: 16, background: 'rgba(180,60,40,0.14)', border: '1px solid rgba(200,80,60,0.4)', color: '#E0A090', borderRadius: 'var(--radius)', padding: '10px 12px', fontSize: 13 };
+const okBox = { marginTop: 16, background: 'rgba(60,140,90,0.16)', border: '1px solid rgba(90,180,120,0.4)', color: '#A8DDB8', borderRadius: 'var(--radius)', padding: '10px 12px', fontSize: 13 };
 const foot = { marginTop: 24, textAlign: 'center', fontSize: 13, color: 'var(--muted-solid)' };
 const link = { color: 'var(--gold-bright)', textDecoration: 'none' };

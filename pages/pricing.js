@@ -7,12 +7,12 @@ import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
 
 // Responsive layout lives in classes (inline styles can't do media queries): the
-// Tier grid (Free + 3 paid) collapses 4→2→1 columns as the viewport narrows.
+// Tier grid (3 paid plans) collapses 3→1 columns as the viewport narrows.
 const CSS = `
 .pricing-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:22px 48px;border-bottom:1px solid rgba(240,234,214,0.12)}
 .pricing-wrap{max-width:1100px;margin:0 auto;padding:72px 32px}
-.pricing-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;align-items:start}
-@media(max-width:1080px){.pricing-grid{grid-template-columns:repeat(2,1fr);gap:20px;max-width:680px;margin:0 auto}}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.pricing-grid{grid-template-columns:1fr;gap:20px;max-width:440px;margin:0 auto}}
 @media(max-width:600px){.pricing-grid{grid-template-columns:1fr;max-width:440px;margin:0 auto}}
 @media(max-width:600px){
   .pricing-nav{padding:16px 18px}
@@ -55,22 +55,6 @@ export default function Pricing() {
   }
 
   const tiers = [
-    {
-      name: 'Free',
-      price: '$0',
-      period: 'forever',
-      color: '#8A8178',
-      features: [
-        'Browse 2 million+ artworks',
-        'AI search',
-        'Gigapixel zoom',
-        'Free screen quality downloads',
-        'Sign in required to order',
-      ],
-      cta: 'Start browsing',
-      href: '/viewer',
-      highlighted: false,
-    },
     {
       name: 'Explorer',
       price: '$9.99',

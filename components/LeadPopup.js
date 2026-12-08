@@ -182,7 +182,7 @@ export default function LeadPopup() {
               </button>
 
               <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--muted-solid)' }}>
-                Free forever · No credit card required
+                No credit card required
               </div>
             </form>
           </>

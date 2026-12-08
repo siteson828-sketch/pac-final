@@ -267,7 +267,7 @@ export function TrustStrip({ total }) {
   const items = [
     [total ? Number(total).toLocaleString() : '2M+', 'artworks'],
     ['120+', 'world museums'],
-    ['Free', 'to browse & zoom'],
+    ['300 dpi', 'print-ready art'],
     ['35%', 'set aside for kids'],
   ];
   return (
@@ -453,7 +453,7 @@ export function FinalCta() {
         <h2>Your wall called. It wants a masterpiece.</h2>
         <div className="hs-row">
           <a className="hs-btn hs-btn-dark" href="/viewer">Explore the art</a>
-          <a className="hs-btn hs-btn-ghost" href="#kids">See how kids benefit</a>
+          <a className="hs-btn hs-btn-ghost" href="/holiday">Shop holiday gifts</a>
         </div>
       </Reveal>
     </section>
@@ -475,7 +475,7 @@ export function StickyCta() {
       <div className="hs hs-sticky-space" aria-hidden="true" />
       <div className={'hs hs-sticky' + (on ? ' on' : '')}>
         <a className="hs-btn hs-btn-gold" href="/viewer">Browse art</a>
-        <a className="hs-btn hs-btn-ghost" href="#kids" style={{ color: '#F0EAD8' }}>Help kids</a>
+        <a className="hs-btn hs-btn-ghost" href="/holiday" style={{ color: '#F0EAD8' }}>Holiday gifts</a>
       </div>
     </>
   );
