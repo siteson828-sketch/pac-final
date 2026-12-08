@@ -28,7 +28,7 @@ export default function Unsubscribe() {
         </h1>
         <p style={{ fontSize: 14, color: '#8A8178', marginBottom: 24 }}>
           {state === 'done' ? 'You will no longer receive marketing emails or SMS from Great Art Classics.'
-            : state === 'failed' ? 'The unsubscribe link may be missing its address. Contact hello@publicartcollections.net and we will remove you.'
+            : state === 'failed' ? 'The unsubscribe link may be missing its address. Contact support@greatartclassics.org and we will remove you.'
             : 'One moment while we update your preferences.'}
         </p>
         <a href="/" style={{ color: '#B8942A', fontSize: 14 }}>Return to homepage</a>

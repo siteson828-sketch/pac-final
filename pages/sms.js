@@ -46,7 +46,7 @@ export default function SmsOptIn() {
             </button>
           </form>
         )}
-        <p style={{ fontSize: 12, color: '#8A8178', marginTop: 24 }}>Need help? Email hello@publicartcollections.net. We never sell or share mobile numbers or SMS consent with third parties for their marketing.</p>
+        <p style={{ fontSize: 12, color: '#8A8178', marginTop: 24 }}>Need help? Email support@greatartclassics.org. We never sell or share mobile numbers or SMS consent with third parties for their marketing.</p>
       </main>
     </div>
   );
