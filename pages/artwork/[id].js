@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
 import Head from 'next/head';
 import { neon } from '@neondatabase/serverless';
 import { useShopGate, PinModal, TradeAccessPanel } from '../../lib/useShopGate';
@@ -150,6 +151,22 @@ export default function ArtworkPage({ work, related }) {
 
   // Open the shared checkout sheet in place — never navigates off this page.
   const openCheckout = product => setCheckout({ product, art: work });
+
+  // Back from sign-in / sign-up: reopen the same print they were buying.
+  const { status: authStatus } = useSession();
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return;
+    try {
+      const raw = sessionStorage.getItem('gac_pending_checkout');
+      if (!raw) return;
+      const pending = JSON.parse(raw);
+      sessionStorage.removeItem('gac_pending_checkout');
+      if (pending.path !== window.location.pathname + window.location.search) return;
+      const product = PRODUCTS.find(p => p.name === pending.product);
+      if (product) setCheckout({ product, art: work, size: pending.size });
+    } catch (e) {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authStatus]);
 
   const metaTitle = `${work.title}${work.artist ? ` by ${work.artist}` : ''} — Great Art Classics`;
   const metaDesc = [work.title, work.artist, work.medium, work.date_text].filter(Boolean).join(' · ')

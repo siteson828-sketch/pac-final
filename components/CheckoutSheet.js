@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useSession } from 'next-auth/react';
 import { saveIdentity, loadIdentity } from '../lib/identity';
 import { fbTrack } from '../lib/fbpixel';
 
@@ -88,6 +89,8 @@ const CO_CSS = `
 `;
 
 export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
+  const { status: authStatus } = useSession();
+  const [signedOut, setSignedOut] = useState(false);  // server said 401 mid-checkout (session ended)
   const [coStep, setCoStep]     = useState('details');  // details | payment | result
   const [coSize, setCoSize]     = useState(null);
   const [coQty, setCoQty]       = useState(1);
@@ -126,7 +129,8 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
   useEffect(() => {
     if (!checkout) return;
     setCoStep('details');
-    setCoSize(checkout.product.sizes?.[0] || null);
+    setSignedOut(false);
+    setCoSize((checkout.size && checkout.product.sizes?.includes(checkout.size)) ? checkout.size : (checkout.product.sizes?.[0] || null));
     setCoQty(1);
     setCoError(null);
     setCoResult(null);
@@ -163,6 +167,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
           session_token: sessionToken,
         }),
       });
+      if (resp.status === 401) { setSignedOut(true); setCoStep('details'); return; }
       const data = await resp.json();
       setCoResult(resp.ok
         ? { ok: true, msg: data.message || 'Order placed', data }
@@ -207,6 +212,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
       });
       if (resp.status === 501) { await placeDraftOrder(); return; }
       const data = await resp.json();
+      if (resp.status === 401) { setSignedOut(true); return; }
       if (!resp.ok) { setCoError(data.error || 'Could not start checkout'); return; }
       setClientSecret(data.client_secret);
       setAmountCents(data.amount);
@@ -311,6 +317,14 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
 
   if (!checkout) return null;
 
+  // Signed-out buyers sign in FIRST (before filling anything in), then come straight back here.
+  const needsSignIn = coStep === 'details' && (authStatus === 'unauthenticated' || signedOut);
+  const here = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/';
+  const rememberChoice = () => {
+    try { sessionStorage.setItem('gac_pending_checkout', JSON.stringify({ path: here, product: checkout.product.name, size: coSize })); } catch (e) {}
+  };
+  const cb = encodeURIComponent(here);
+
   return (
     <>
       <style>{CO_CSS}</style>
@@ -324,7 +338,19 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
             <button className="co-close" onClick={close} aria-label="Close checkout">×</button>
           </div>
 
-          {coStep === 'details' && (
+          {needsSignIn && (
+            <div style={{ padding: '22px 4px 6px', textAlign: 'center' }}>
+              <div style={{ fontFamily: 'var(--serif)', fontSize: 22, marginBottom: 8 }}>{signedOut ? 'Please sign in again to finish' : 'Sign in to order'}</div>
+              <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--muted-solid)', margin: '0 0 18px' }}>
+                {signedOut ? 'Your session ended. ' : ''}It takes under a minute, and it keeps your orders and member savings in one place. Your choice is saved, so you&apos;ll come right back to this print.
+              </p>
+              <a href={'/sign-in?callbackUrl=' + cb} onClick={rememberChoice} className="co-btn" style={{ display: 'block', textDecoration: 'none', textAlign: 'center', boxSizing: 'border-box', marginBottom: 10 }}>Sign in</a>
+              <a href={'/sign-up?callbackUrl=' + cb} onClick={rememberChoice} style={{ display: 'block', textDecoration: 'none', textAlign: 'center', boxSizing: 'border-box', padding: '13px', border: '1px solid currentColor', borderRadius: 'var(--radius)', fontSize: 12, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase' }}>Create an account</a>
+              <p style={{ fontSize: 13, marginTop: 14 }}><a href="/forgot-password" onClick={rememberChoice} style={{ color: 'inherit' }}>Forgot your password?</a></p>
+            </div>
+          )}
+
+          {coStep === 'details' && !needsSignIn && (
             <>
               {checkout.product.sizes?.length > 1 && (
                 <div className="co-field">
