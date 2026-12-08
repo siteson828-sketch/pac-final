@@ -642,6 +642,7 @@ export default function Home() {
             </div>
           </div>
           <div className="footer-bottom">
+            <a href="/terms" style={{color:'#A69C8E',marginRight:14}}>Terms of Service</a><a href="/privacy" style={{color:'#A69C8E'}}>Privacy Policy</a><br/>
             © 2025 greatartclassics.org · All artwork public domain · Prints fulfilled by Printful · Ships worldwide
             <div style={{fontSize: 12, color: '#6A6058', marginTop: 8}}>
               🎨 35% of every membership is set aside for arts education in Asheville &amp; Buncombe County

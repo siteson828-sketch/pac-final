@@ -68,6 +68,7 @@ export default function SignUpPage() {
           <button type="submit" disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.6 : 1 }}>
             {busy ? 'Creating…' : 'Create account'}
           </button>
+          <p style={{ fontSize: 11, color: '#8A8178', textAlign: 'center', marginTop: 12, lineHeight: 1.6 }}>By creating an account you agree to our <a href="/terms" style={{ color: 'inherit' }}>Terms</a> and <a href="/privacy" style={{ color: 'inherit' }}>Privacy Policy</a>.</p>
         </form>
 
         <div style={foot}>
