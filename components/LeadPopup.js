@@ -15,19 +15,11 @@ export default function LeadPopup() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const [owner, setOwner] = useState(false);
-
   useEffect(() => {
-    // Visitors get the paid-membership offer; the free sign-up form is for the owner only (OWNER_EMAILS).
-    if (localStorage.getItem('pac_lead_captured') || sessionStorage.getItem('pac_popup_seen')) return;
-    let dead = false;
-    const timer = setTimeout(() => {
-      if (dead) return;
-      sessionStorage.setItem('pac_popup_seen', '1');
-      setShow(true);
-    }, 8000);
-    fetch('/api/is-owner').then(r => r.json()).then(d => { if (!dead && d?.owner) setOwner(true); }).catch(() => {});
-    return () => { dead = true; clearTimeout(timer); };
+    // Sign-up popup for everyone: this is how site visitors join the list.
+    if (localStorage.getItem('pac_lead_captured')) return;
+    const timer = setTimeout(() => setShow(true), 8000);
+    return () => clearTimeout(timer);
   }, []);
 
   async function handleSubmit(e) {
@@ -109,13 +101,6 @@ export default function LeadPopup() {
               Thank you! We will be in touch with exclusive collections and offers.
             </p>
           </div>
-        ) : !owner ? (
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: 10, fontWeight: 600 }}>Membership</div>
-            <div style={{ fontFamily: 'var(--serif)', fontSize: 28, fontWeight: 500, color: 'var(--ink)', marginBottom: 10, lineHeight: 1.15 }}>Become a member,<br/>from $9.99 a month</div>
-            <p style={{ fontSize: 13, color: 'var(--muted-solid)', lineHeight: 1.6, marginBottom: 16 }}>Order prints and merchandise from over two million works, and help fund arts education for Asheville kids.</p>
-            <a href="/pricing" style={{ display: 'block', background: 'var(--gold)', color: 'var(--ivory)', padding: 13, borderRadius: 'var(--radius)', fontSize: 11, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', textDecoration: 'none' }}>See membership plans →</a>
-          </div>
         ) : (
           <>
             {/* HEADER (owner only: free sign-up) */}
@@ -127,7 +112,7 @@ export default function LeadPopup() {
                 Get the World's Art<br/>Delivered to You
               </div>
               <p style={{ fontSize: 13, color: 'var(--muted-solid)', lineHeight: 1.6 }}>
-                Join thousands of collectors who receive curated masterpieces, exclusive print offers, and new museum arrivals.
+                Join the list for new museum arrivals and print offers. Every order and monthly gift helps Buncombe County kids and families recover from Hurricane Helene through art education.
               </p>
             </div>
 

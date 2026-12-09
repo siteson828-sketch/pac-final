@@ -154,10 +154,7 @@ export default function Pricing() {
             maxWidth: 600,
             margin: '0 auto 16px',
           }}>
-            <strong style={{color: '#B8942A'}}>35% of every membership fee</strong> is set aside
-            to support arts education for children in Asheville and Buncombe County. We are actively
-            building partnerships with local schools and arts organizations to deliver these funds
-            directly to kids who need them most.
+            In September 2024, Hurricane Helene devastated Buncombe County. This site exists to help kids in our schools and their families recover, and to build a brighter future through art education. <strong style={{color: '#B8942A'}}>35% of every membership fee</strong> is set aside for arts education for children in Asheville and Buncombe County, and we are building partnerships with local schools and arts organizations to deliver those funds directly.
           </p>
           {givingTotal && givingTotal.members > 0 && (
             <div style={{ fontSize: 14, color: '#16a34a', fontWeight: 600, marginBottom: 4 }}>
