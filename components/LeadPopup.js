@@ -109,10 +109,10 @@ export default function LeadPopup() {
                 Exclusive Access
               </div>
               <div style={{ fontFamily: 'var(--serif)', fontSize: 28, fontWeight: 500, color: 'var(--ink)', marginBottom: 10, lineHeight: 1.15 }}>
-                Get the World's Art<br/>Delivered to You
+                Help Asheville kids<br/>recover from Helene
               </div>
               <p style={{ fontSize: 13, color: 'var(--muted-solid)', lineHeight: 1.6 }}>
-                Join the list for new museum arrivals and print offers. Every order and monthly gift helps Buncombe County kids and families recover from Hurricane Helene through art education.
+                Hurricane Helene hit Buncombe County schools and families hard. Join us: your orders and monthly gifts go toward hurricane relief and art education for kids in school, and you'll get new museum arrivals and print offers.
               </p>
             </div>
 
@@ -144,7 +144,7 @@ export default function LeadPopup() {
               {/* BENEFITS */}
               <div style={{ marginBottom: 16 }}>
                 {[
-                  'Free screen-quality downloads',
+                  'Hurricane relief for kids in school',
                   'New museum collections first',
                   'Exclusive print offers',
                   'No spam ever — unsubscribe anytime',
