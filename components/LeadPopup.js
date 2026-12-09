@@ -112,7 +112,7 @@ export default function LeadPopup() {
                 Help Asheville kids<br/>recover from Helene
               </div>
               <p style={{ fontSize: 13, color: 'var(--muted-solid)', lineHeight: 1.6 }}>
-                Hurricane Helene hit Buncombe County schools and families hard. Join us: your orders and monthly gifts go toward hurricane relief and art education for kids in school, and you'll get new museum arrivals and print offers.
+                Hurricane Helene hit schools and families across 39 North Carolina counties. Kids need teachers. Your orders and monthly gifts go toward hurricane relief and art education for kids in school. <a href="/mission" style={{ color: 'var(--gold)' }}>Read our full statement</a>
               </p>
             </div>
 

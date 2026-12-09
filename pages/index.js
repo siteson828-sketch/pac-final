@@ -572,7 +572,7 @@ export default function Home() {
       {/* HERO */}
       <div className="mission-band">
         <div className="mission-inner">
-          <strong>Hurricane Helene devastated Buncombe County.</strong> This site exists to help kids in our schools and their families recover, and to build a brighter future through art education. Our goal: full-resolution images of 99% of the world&apos;s public works, free for everyone. <a href="/mission">Read our mission</a>
+          <strong>Hurricane Helene devastated western North Carolina.</strong> Kids need teachers. We are working to help schools in 39 NC counties recover and build a brighter future through art education. <a href="/mission">Read our full statement</a>
         </div>
       </div>
       <div className="hero">
