@@ -289,6 +289,10 @@ const CSS = `
 .cta-secondary:hover{background:rgba(26,23,20,0.04);border-color:var(--ink)}
 
 /* FOOTER */
+.mission-band{background:#1B2A41;color:#F3EFE8;padding:16px 24px;border-bottom:1px solid var(--gold)}
+.mission-inner{max-width:1100px;margin:0 auto;text-align:center;font-size:15px;line-height:1.6}
+.mission-inner strong{color:#E8C766;font-weight:600}
+.mission-inner a{color:#E8C766;margin-left:8px;white-space:nowrap}
 footer{background:var(--charcoal);color:#B0A898;padding:64px 36px 32px;border-top:1px solid var(--gold)}
 .footer-inner{max-width:1360px;margin:0 auto}
 .footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:56px;margin-bottom:48px}
@@ -566,6 +570,11 @@ export default function Home() {
       <GivingBanner />
 
       {/* HERO */}
+      <div className="mission-band">
+        <div className="mission-inner">
+          <strong>Hurricane Helene devastated Buncombe County.</strong> This site exists to help kids in our schools and their families recover, and to build a brighter future through art education. Our goal: full-resolution images of 99% of the world&apos;s public works, free for everyone. <a href="/mission">Read our mission</a>
+        </div>
+      </div>
       <div className="hero">
         {hero && (
           <div className="hero-mosaic">
