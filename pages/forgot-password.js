@@ -38,7 +38,7 @@ export default function ForgotPasswordPage() {
             <input type="email" value={email} onChange={e => setEmail(e.target.value)} required style={input} autoComplete="email" autoFocus />
             {error && <div style={errBox}>{error}</div>}
             <button type="submit" disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.6 : 1 }}>{busy ? 'Sending…' : 'Email me a reset link'}</button>
-            <p style={{ ...text, fontSize: 12, marginTop: 18 }}>Used a different email? Try the one you gave when you joined or ordered. Still stuck? Write to <a href="mailto:hello@publicartcollections.net" style={link}>hello@publicartcollections.net</a> and we&apos;ll help.</p>
+            <p style={{ ...text, fontSize: 12, marginTop: 18 }}>Used a different email? Try the one you gave when you joined or ordered. Still stuck? Write to <a href="mailto:hello@greatartclassics.org" style={link}>hello@greatartclassics.org</a> and we&apos;ll help.</p>
           </form>
         ) : (
           <div>
@@ -46,7 +46,7 @@ export default function ForgotPasswordPage() {
             <ul style={tips}>
               <li>It can take a few minutes to arrive.</li>
               <li>Check your spam or promotions folder.</li>
-              <li>Nothing yet? You can send it again, or write to <a href="mailto:hello@publicartcollections.net" style={link}>hello@publicartcollections.net</a>.</li>
+              <li>Nothing yet? You can send it again, or write to <a href="mailto:hello@greatartclassics.org" style={link}>hello@greatartclassics.org</a>.</li>
             </ul>
             <button type="button" onClick={() => setState('form')} style={ghostBtn}>Send it again</button>
           </div>

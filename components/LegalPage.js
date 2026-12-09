@@ -16,7 +16,7 @@ export default function LegalPage({ title, updated, children }) {
         <h1 style={{ fontFamily: 'var(--serif, Georgia, serif)', fontWeight: 400, fontSize: 38, marginBottom: 6 }}>{title}</h1>
         <p style={{ color: '#8A8178', fontSize: 13, marginBottom: 32 }}>Last updated {updated}</p>
         {children}
-        <p style={{ color: '#8A8178', fontSize: 13, marginTop: 40 }}>Questions? Email <a href="mailto:support@greatartclassics.org" style={{ color: '#D4B04A' }}>support@greatartclassics.org</a>.</p>
+        <p style={{ color: '#8A8178', fontSize: 13, marginTop: 40 }}>Questions? Email <a href="mailto:hello@greatartclassics.org" style={{ color: '#D4B04A' }}>hello@greatartclassics.org</a>.</p>
       </main>
     </div>
   );
