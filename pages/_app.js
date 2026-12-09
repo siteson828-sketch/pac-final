@@ -1,5 +1,6 @@
 import { SessionProvider } from 'next-auth/react';
 import Head from 'next/head';
+import InstallApp from '../components/InstallApp';
 import Script from 'next/script';
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
@@ -153,6 +154,7 @@ export default function App({ Component, pageProps }) {
         </>
       )}
       <Component {...pageProps} />
+      <InstallApp />
     </SessionProvider>
   );
 }
