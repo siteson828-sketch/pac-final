@@ -15,12 +15,14 @@ export default function LeadPopup() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Front page only. Shows 10 seconds after the page loads, and again 10 seconds after
+  // each close, until the visitor signs up (pac_lead_captured then stops it for good).
   useEffect(() => {
-    // Sign-up popup for everyone: this is how site visitors join the list.
-    if (localStorage.getItem('pac_lead_captured')) return;
-    const timer = setTimeout(() => setShow(true), 8000);
+    if (show || submitted) return;
+    try { if (localStorage.getItem('pac_lead_captured')) return; } catch (e) {}
+    const timer = setTimeout(() => setShow(true), 10000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [show, submitted]);
 
   async function handleSubmit(e) {
     e.preventDefault();

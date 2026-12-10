@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useShopGate, PinModal, TradeAccessPanel } from '../lib/useShopGate';
 import AuthNav from '../components/AuthNav';
-import LeadPopup from '../components/LeadPopup';
 import CheckoutSheet, { PRODUCTS } from '../components/CheckoutSheet';
 import { loadIdentity } from '../lib/identity';
 import { fbTrack, priceValue } from '../lib/fbpixel';
@@ -1232,8 +1231,6 @@ export default function Viewer() {
       {/* PIN MODAL — trade access */}
       <PinModal gate={gate} />
 
-      {/* LEAD CAPTURE POPUP — appears after 8s */}
-      <LeadPopup />
     </>
   );
 }
