@@ -35,11 +35,15 @@ export default function SmsOptIn() {
         ) : (
           <form onSubmit={submit}>
             <input style={input} placeholder="Your name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required />
-            <input style={input} placeholder="Mobile number" type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} required />
-            <label style={{ display: 'flex', gap: 10, fontSize: 12.5, color: '#B0A898', marginBottom: 16, alignItems: 'flex-start' }}>
-              <input type="checkbox" checked={f.agree} onChange={e => setF({ ...f, agree: e.target.checked })} required style={{ marginTop: 3 }} />
-              <span>By checking this box and submitting, I agree to receive recurring automated marketing text messages (such as offers and updates) from Great Art Classics at the number provided. Consent is not a condition of any purchase. Message frequency varies. Message and data rates may apply. Reply STOP to cancel, HELP for help. See our <a href="/terms" style={{ color: '#D4B04A' }}>Terms of Service</a> and <a href="/privacy" style={{ color: '#D4B04A' }}>Privacy Policy</a>.</span>
+            <input style={input} placeholder="Mobile phone number" aria-label="Mobile phone number" name="phone" autoComplete="tel" type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} required />
+            <label htmlFor="sms-consent" style={{ display: 'flex', gap: 10, fontSize: 13, color: '#D8D2C4', marginBottom: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
+              <input id="sms-consent" name="sms_consent" type="checkbox" checked={f.agree} onChange={e => setF({ ...f, agree: e.target.checked })} required style={{ marginTop: 3, width: 18, height: 18, flexShrink: 0 }} />
+              <span>Yes, text me. I agree to receive recurring automated marketing text messages from Great Art Classics (offers, new collections, gift deadlines) at the mobile number above. Message frequency varies. Message and data rates may apply. Reply STOP to cancel, HELP for help.</span>
             </label>
+            <p style={{ fontSize: 12.5, color: '#B0A898', margin: '0 0 16px', lineHeight: 1.6 }}>
+              <strong>Agreeing is voluntary and is not a condition of any purchase.</strong> You can shop, order and give without opting in to texts. By signing up you also acknowledge our{' '}
+              <a href="/privacy" style={{ color: '#D4B04A' }}>Privacy Policy</a> and <a href="/terms" style={{ color: '#D4B04A' }}>Terms of Service</a>.
+            </p>
             {state === 'error' && <p style={{ color: '#E0A090', fontSize: 13 }}>Something went wrong. Please try again.</p>}
             <button type="submit" disabled={!f.agree || state === 'busy'} style={{ width: '100%', padding: 14, border: 'none', borderRadius: 6, background: f.agree ? '#B8942A' : '#5a5143', color: '#14110E', fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', fontSize: 12, cursor: f.agree ? 'pointer' : 'not-allowed' }}>
               {state === 'busy' ? 'Signing up…' : 'Sign me up'}
