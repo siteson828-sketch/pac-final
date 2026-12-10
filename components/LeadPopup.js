@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 const leadInput = {
   width: '100%', padding: '11px 14px',
@@ -10,6 +10,7 @@ const leadInput = {
 
 export default function LeadPopup() {
   const [show, setShow] = useState(false);
+  const shownBefore = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', email: '' });
   const [loading, setLoading] = useState(false);
@@ -20,9 +21,12 @@ export default function LeadPopup() {
   useEffect(() => {
     if (show || submitted) return;
     try { if (localStorage.getItem('pac_lead_captured')) return; } catch (e) {}
-    const timer = setTimeout(() => setShow(true), 10000);
+    // First appearance 10s after load; after a close, 30s until it comes back.
+    const timer = setTimeout(() => setShow(true), shownBefore.current ? 30000 : 10000);
     return () => clearTimeout(timer);
   }, [show, submitted]);
+
+  useEffect(() => { if (show) shownBefore.current = true; }, [show]);
 
   async function handleSubmit(e) {
     e.preventDefault();
