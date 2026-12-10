@@ -20,7 +20,11 @@ export default function LeadPopup() {
   // each close, until the visitor signs up (pac_lead_captured then stops it for good).
   useEffect(() => {
     if (show || submitted) return;
-    try { if (localStorage.getItem('pac_lead_captured')) return; } catch (e) {}
+    try {
+      // Visiting /?popup=1 clears this browser's "already signed up" memory (for testing).
+      if (new URLSearchParams(window.location.search).get('popup') === '1') localStorage.removeItem('pac_lead_captured');
+      if (localStorage.getItem('pac_lead_captured')) return;
+    } catch (e) {}
     // First appearance 10s after load; after a close, 30s until it comes back.
     const timer = setTimeout(() => setShow(true), shownBefore.current ? 30000 : 10000);
     return () => clearTimeout(timer);
