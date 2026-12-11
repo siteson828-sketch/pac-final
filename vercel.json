@@ -15,6 +15,18 @@
     {
       "path": "/api/reconcile-orders",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/sms-followup?type=day1",
+      "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/sms-followup?type=day3",
+      "schedule": "15 17 * * *"
+    },
+    {
+      "path": "/api/sms-followup?type=weekly",
+      "schedule": "0 17 * * 1"
     }
   ]
 }
