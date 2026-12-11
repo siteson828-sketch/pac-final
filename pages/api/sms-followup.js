@@ -24,12 +24,12 @@ export default async function handler(req, res) {
   let rows = [];
   if (STEPS[step]) {
     rows = await sql`SELECT c.phone, c.name FROM sms_contacts c
-      WHERE c.opted_out_at IS NULL AND c.consent_at < NOW() - (${STEPS[step].afterHours} || ' hours')::interval
+      WHERE c.opted_out_at IS NULL AND c.consent_marketing AND c.consent_at < NOW() - (${STEPS[step].afterHours} || ' hours')::interval
         AND NOT EXISTS (SELECT 1 FROM sms_sends s WHERE s.phone = c.phone AND s.step = ${step}) LIMIT 200`;
   } else if (step === 'weekly') {
     const key = 'weekly-' + new Date().toISOString().slice(0, 10);
     rows = await sql`SELECT c.phone, c.name FROM sms_contacts c
-      WHERE c.opted_out_at IS NULL AND c.consent_at < NOW() - interval '7 days'
+      WHERE c.opted_out_at IS NULL AND c.consent_marketing AND c.consent_at < NOW() - interval '7 days'
         AND NOT EXISTS (SELECT 1 FROM sms_sends s WHERE s.phone = c.phone AND s.step = ${key}) LIMIT 200`;
     STEPS[key] = { text: (n) => `Great Art Classics: new art arrives every week. See what's new: https://www.greatartclassics.org/viewer Reply STOP to opt out.` };
     rows = rows.map(r => ({ ...r, key }));

@@ -94,7 +94,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
   const [coStep, setCoStep]     = useState('details');  // details | payment | result
   const [coSize, setCoSize]     = useState(null);
   const [coQty, setCoQty]       = useState(1);
-  const [ship, setShip]         = useState({ name: '', email: '', phone: '', address1: '', city: '', state_code: '', zip: '', country_code: 'US' });
+  const [ship, setShip]         = useState({ name: '', email: '', phone: '', address1: '', city: '', state_code: '', zip: '', country_code: 'US', sms_updates: false });
   const [coBusy, setCoBusy]     = useState(false);
   const [coError, setCoError]   = useState(null);
   const [coResult, setCoResult] = useState(null);
@@ -381,6 +381,10 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
                   />
                 </div>
               ))}
+              <label htmlFor="co-sms" style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,lineHeight:1.5,color:'#5E574E',margin:'-4px 0 16px',cursor:'pointer'}}>
+                <input id="co-sms" type="checkbox" checked={!!ship.sms_updates} disabled={!ship.phone} onChange={e => setShip(s => ({ ...s, sms_updates: e.target.checked }))} style={{marginTop:2,width:16,height:16,flexShrink:0}} />
+                <span>Text me updates about this order (confirmation and shipping). Optional and not required to buy. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. Needs a phone number above. See our <a href="/privacy" target="_blank" rel="noopener" style={{color:'inherit'}}>Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener" style={{color:'inherit'}}>Terms</a>.</span>
+              </label>
               <div style={{marginBottom:16,padding:14,background:'#F5F0E8',borderRadius:8}}>
                 <div style={{fontSize:11,textTransform:'uppercase',letterSpacing:'.1em',color:'#8A8178',marginBottom:10}}>
                   🎁 Personalize this order (optional)
