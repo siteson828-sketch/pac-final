@@ -146,10 +146,13 @@ export default function LeadPopup() {
               <input
                 value={form.phone}
                 onChange={e => setForm({ ...form, phone: e.target.value })}
-                placeholder="Mobile number (for exclusive SMS offers)"
+                placeholder="Mobile number (optional, we will not text you from this form)"
                 type="tel"
-                style={{ ...leadInput, marginBottom: 16 }}
+                style={{ ...leadInput, marginBottom: 6 }}
               />
+              <div style={{ fontSize: 11.5, color: 'var(--muted-solid)', marginBottom: 14 }}>
+                Want text updates too? <a href="/sms" style={{ color: 'var(--gold)' }}>Opt in to texts here</a> (separate, optional).
+              </div>
 
               {/* BENEFITS */}
               <div style={{ marginBottom: 16 }}>
