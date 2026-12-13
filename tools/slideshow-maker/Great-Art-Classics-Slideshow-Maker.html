@@ -27,7 +27,7 @@ button:disabled{background:#5a5143;cursor:wait}canvas{width:100%;background:#000
 <script>
 const SITE='https://www.greatartclassics.org';
 const W=1280,H=720,FPS=30,SLIDE_S=3.75;
-const ARTISTS=['Mixed: famous works, all artists','Claude Monet','Vincent van Gogh','Pierre-Auguste Renoir','Edgar Degas','Camille Pissarro','Paul Cézanne','Paul Gauguin','Georges Seurat','Édouard Manet','Berthe Morisot','Mary Cassatt','Alfred Sisley','John Singer Sargent','Winslow Homer','James McNeill Whistler','Rembrandt','Johannes Vermeer','Peter Paul Rubens','Francisco Goya','El Greco','Caravaggio','Leonardo da Vinci','Raphael','Titian','Sandro Botticelli','Canaletto','J.M.W. Turner','John Constable','Caspar David Friedrich','Thomas Cole','Albert Bierstadt','Frederic Edwin Church','Katsushika Hokusai','Utagawa Hiroshige','Gustav Klimt','Henri Rousseau','Pieter Bruegel','Jan van Eyck','Gustave Courbet','Jean-François Millet','Eugène Delacroix','Ansel Adams','Edward Curtis','Dorothea Lange','Mathew Brady','Eadweard Muybridge'];
+const ARTISTS=['Mixed: famous works, all artists','Claude Monet','Vincent van Gogh','Pierre-Auguste Renoir','Edgar Degas','Camille Pissarro','Paul Cézanne','Paul Gauguin','Georges Seurat','Paul Signac','Édouard Manet','Berthe Morisot','Mary Cassatt','Alfred Sisley','Gustave Caillebotte','Henri Matisse','Odilon Redon','Henri Rousseau','Gustav Klimt','John Singer Sargent','Winslow Homer','James McNeill Whistler','Childe Hassam','William Merritt Chase','Edward Hopper','Thomas Cole','Albert Bierstadt','Thomas Moran','Frederic Edwin Church','George Inness','Frederic Remington','Rembrandt','Johannes Vermeer','Frans Hals','Jan Steen','Peter Paul Rubens','Anthony van Dyck','Francisco Goya','Diego Velázquez','Francisco de Zurbarán','El Greco','Caravaggio','Leonardo da Vinci','Raphael','Titian','Sandro Botticelli','Fra Angelico','Giotto','Canaletto','Joseph Mallord William Turner','John Constable','Caspar David Friedrich','Jean-François Millet','Gustave Courbet','Eugène Delacroix','Jacques-Louis David','Nicolas Poussin','Claude Lorrain','Jan van Eyck','Pieter Bruegel','Albrecht Dürer','Hans Holbein','Katsushika Hokusai','Utagawa Hiroshige','Ivan Aivazovsky','Ilya Repin','Isaac Levitan','Akseli Gallen-Kallela','Carl Larsson','Anders Zorn','Joaquín Sorolla','Charles-François Daubigny','Théodore Rousseau','Vilhelm Hammershøi','Mathew Brady (photographs)','Alexander Gardner (photographs)'];
 const CATS=['famous-favorites','starry-nights','winter-wonderland','flowers-and-gardens','nativity-and-angels','candlelight','festive-feasts'];
 const POEM=[
 ['Love is the first light on a winter morning,','it finds every window and stays.'],
@@ -42,18 +42,19 @@ const POEM=[
 ['Let the rivers run clear and the forests grow tall,','the earth is the first art we were given.'],
 ['Where hands make music together,','even the quiet becomes a harmony.'],
 ['May we live in harmony with the earth,','and leave the world lovelier than we found it.']];
-const PICTURE=/(oil|canvas|tempera|water-?colou?r|gouache|panel|acrylic|fresco|pastel|photograph|albumen|gelatin|silver print|daguerreotype|etching|engraving|lithograph|woodcut|woodblock|screenprint|drawing|ink|charcoal|print)/i;
-const OBJECT=/(porcelain|ceramic|earthenware|stoneware|bronze|marble|terracotta|glass|silver(?! print)|gold|ivory|jade|textile|tapestry|embroider|furniture|vase|jewel|sculpt|statue|figurine|mask|armou?r|sword|bowl|cup|plate|dish|ewer|jug|coin|medal|clock|chair|table|cabinet|lamp|box|fan|carpet|rug|costume|dress)/i;
+const PICTURE=/(oil|canvas|tempera|water-?colou?r|gouache|panel|acrylic|fresco|pastel|photograph|albumen|gelatin|silver print|daguerreotype|etching|engraving|lithograph|woodcut|woodblock|screenprint|drawing|ink|charcoal|print|negative|collotype|cyanotype|platinum|salt)/i;
+const OBJECT=/(porcelain|ceramic|earthenware|stoneware|bronze|marble|terracotta|glass|silver(?! print)|gold|ivory|jade|textile|tapestry|embroider|furniture|vase|jewel|sculpt|statue|figurine|mask|armou?r|sword|bowl|cup|plate|dish|ewer|jug|coin|medal|clock|chair|table|cabinet|lamp|box|fan|carpet|rug|costume|dress|album|stamp|envelope|book|manuscript|letter|certificate|banknote|postcard|page|cover|binding|folder)/i;
 const $=id=>document.getElementById(id),log=m=>{$('log').textContent=m};
 const sel=$('artist');ARTISTS.forEach((a,i)=>{const o=document.createElement('option');o.value=i?a:'';o.textContent=a;sel.appendChild(o)});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const proxy=u=>`${SITE}/api/img?url=${encodeURIComponent(u)}`;
 function loadImage(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>im.naturalWidth>200?res(im):rej();im.onerror=rej;im.src=src})}
-const okWork=w=>{const m=`${w.medium||''}`,t=`${w.title||''}`;return PICTURE.test(m)&&!OBJECT.test(m)&&!OBJECT.test(t)&&(w.full_url||w.print_url||w.thumb_url)};
+const PHOTO=/negative|collotype|albumen|photograph|gelatin|daguerreo|silver print|cyanotype|platinum|salted/i;
+const okWork=w=>{const m=`${w.medium||''}`,t=`${w.title||''}`;return (!m||PICTURE.test(m))&&(PHOTO.test(m)||!OBJECT.test(m))&&!OBJECT.test(t)&&(w.full_url||w.print_url||w.thumb_url)};
 async function fetchPool(artist){
  let works=[];
- if(artist){const r=await fetch(`${SITE}/api/artist-search?q=${encodeURIComponent(artist)}&limit=200`).then(r=>r.json()).catch(()=>({}));works=r.works||[]}
+ if(artist){artist=artist.replace(/\s*\(photographs\)$/,'');const r=await fetch(`${SITE}/api/artist-search?q=${encodeURIComponent(artist)}&limit=200`).then(r=>r.json()).catch(()=>({}));works=r.works||[]}
  else{const ls=await Promise.all(CATS.map(c=>fetch(`${SITE}/api/holiday-curated?cat=${c}`).then(r=>r.json()).catch(()=>({}))));ls.forEach(l=>works.push(...(l.famous||[])))}
  const seen=new Set();return shuffle(works.filter(w=>{const k=`${w.title}|${w.artist}`;if(seen.has(k))return false;seen.add(k);return okWork(w)}));
 }
