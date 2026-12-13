@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function handler(req, res) {
   const q = cleanStr(req.query.q, 100);
   if (!q) return res.status(400).json({ error: 'No query' });
+  res.setHeader('Access-Control-Allow-Origin', '*'); // read-only public data; lets the standalone slideshow maker call it
   res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
   try {
     const sql = neon(process.env.DATABASE_URL);

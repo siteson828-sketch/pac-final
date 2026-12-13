@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Great Art Classics Slideshow Maker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#14110E;color:#E8E1D2;font-family:system-ui,Segoe UI,sans-serif;padding:28px 20px}
+.w{max-width:920px;margin:0 auto}h1{font-family:Georgia,serif;font-weight:400;font-size:30px;margin:0 0 6px}
+p.s{color:#B0A898;line-height:1.55;margin:0 0 18px}label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#D4B04A;margin:0 0 5px}
+select,input[type=number],input[type=text]{background:#1E1A15;color:#F3EFE8;border:1px solid #4a4236;border-radius:6px;padding:10px;font-size:15px;width:100%;box-sizing:border-box}
+.row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-bottom:14px}@media(max-width:700px){.row{grid-template-columns:1fr}}
+button{background:#B8942A;color:#14110E;border:0;border-radius:6px;padding:13px 26px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px;cursor:pointer}
+button:disabled{background:#5a5143;cursor:wait}canvas{width:100%;background:#000;border-radius:8px;margin:14px 0}
+#log{font-size:14px;line-height:1.7;color:#D8D0C0;white-space:pre-wrap}.m{color:#8A8178;font-size:13px;line-height:1.6}
+</style></head><body><div class="w">
+<h1>Great Art Classics Slideshow Maker</h1>
+<p class="s">Makes finished 30 to 45 second videos from paintings and photographs on greatartclassics.org, set to classical music with a heartfelt poem, and saves them to a folder you choose (pick your Desktop). Objects such as vases and sculptures are never used.</p>
+<div class="row">
+ <div><label for="artist">Artist</label><select id="artist"></select></div>
+ <div><label for="count">How many videos</label><input id="count" type="number" min="1" max="30" value="3"></div>
+ <div><label for="other">Or type any artist</label><input id="other" type="text" placeholder="optional"></div>
+</div>
+<div style="margin-bottom:14px"><label for="music">Your own classical music file (optional)</label><input id="music" type="file" accept="audio/*" style="color:#B0A898"></div>
+<button id="go">Make my slideshows</button>
+<canvas id="cv" width="1280" height="720"></canvas>
+<div id="log"></div>
+<p class="m">Use Chrome or Edge on a computer. Keep this tab open and in front while it works; each video takes its own length in real time (30 to 45 seconds). When asked, choose the Desktop folder; the videos go into a new folder called "Great Art Classics Slideshows".<br>Music is an original piano-and-strings arrangement of the Canon-in-D chord progression, in a different key for each video. Museum credit is shown on every slide.</p>
+</div>
+<script>
+const SITE='https://www.greatartclassics.org';
+const W=1280,H=720,FPS=30,SLIDE_S=3.75;
+const ARTISTS=['Mixed: famous works, all artists','Claude Monet','Vincent van Gogh','Pierre-Auguste Renoir','Edgar Degas','Camille Pissarro','Paul Cézanne','Paul Gauguin','Georges Seurat','Édouard Manet','Berthe Morisot','Mary Cassatt','Alfred Sisley','John Singer Sargent','Winslow Homer','James McNeill Whistler','Rembrandt','Johannes Vermeer','Peter Paul Rubens','Francisco Goya','El Greco','Caravaggio','Leonardo da Vinci','Raphael','Titian','Sandro Botticelli','Canaletto','J.M.W. Turner','John Constable','Caspar David Friedrich','Thomas Cole','Albert Bierstadt','Frederic Edwin Church','Katsushika Hokusai','Utagawa Hiroshige','Gustav Klimt','Henri Rousseau','Pieter Bruegel','Jan van Eyck','Gustave Courbet','Jean-François Millet','Eugène Delacroix','Ansel Adams','Edward Curtis','Dorothea Lange','Mathew Brady','Eadweard Muybridge'];
+const CATS=['famous-favorites','starry-nights','winter-wonderland','flowers-and-gardens','nativity-and-angels','candlelight','festive-feasts'];
+const POEM=[
+['Love is the first light on a winter morning,','it finds every window and stays.'],
+['The seasons turn like pages in a story:',"spring's green promise, autumn's quiet gold."],
+['At Christmas the candles remind us','that joy is a gift we pass from hand to hand.'],
+['Believe in small miracles:','a kind word, an open door, a lamp left burning.'],
+['Here you belong, among friends','and strangers who are not yet friends.'],
+['Make something. Paint, sing, plant, begin.','Creation is how the heart says yes.'],
+['Hold your friends like lanterns,','they light the road when the evening is long.'],
+['Joy is not far; it lives in the ordinary hour,','the open window, the kettle, the song.'],
+['Beauty asks only that we look,','and in looking, we find peace.'],
+['Let the rivers run clear and the forests grow tall,','the earth is the first art we were given.'],
+['Where hands make music together,','even the quiet becomes a harmony.'],
+['May we live in harmony with the earth,','and leave the world lovelier than we found it.']];
+const PICTURE=/(oil|canvas|tempera|water-?colou?r|gouache|panel|acrylic|fresco|pastel|photograph|albumen|gelatin|silver print|daguerreotype|etching|engraving|lithograph|woodcut|woodblock|screenprint|drawing|ink|charcoal|print)/i;
+const OBJECT=/(porcelain|ceramic|earthenware|stoneware|bronze|marble|terracotta|glass|silver(?! print)|gold|ivory|jade|textile|tapestry|embroider|furniture|vase|jewel|sculpt|statue|figurine|mask|armou?r|sword|bowl|cup|plate|dish|ewer|jug|coin|medal|clock|chair|table|cabinet|lamp|box|fan|carpet|rug|costume|dress)/i;
+const $=id=>document.getElementById(id),log=m=>{$('log').textContent=m};
+const sel=$('artist');ARTISTS.forEach((a,i)=>{const o=document.createElement('option');o.value=i?a:'';o.textContent=a;sel.appendChild(o)});
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const proxy=u=>`${SITE}/api/img?url=${encodeURIComponent(u)}`;
+function loadImage(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>im.naturalWidth>200?res(im):rej();im.onerror=rej;im.src=src})}
+const okWork=w=>{const m=`${w.medium||''}`,t=`${w.title||''}`;return PICTURE.test(m)&&!OBJECT.test(m)&&!OBJECT.test(t)&&(w.full_url||w.print_url||w.thumb_url)};
+async function fetchPool(artist){
+ let works=[];
+ if(artist){const r=await fetch(`${SITE}/api/artist-search?q=${encodeURIComponent(artist)}&limit=200`).then(r=>r.json()).catch(()=>({}));works=r.works||[]}
+ else{const ls=await Promise.all(CATS.map(c=>fetch(`${SITE}/api/holiday-curated?cat=${c}`).then(r=>r.json()).catch(()=>({}))));ls.forEach(l=>works.push(...(l.famous||[])))}
+ const seen=new Set();return shuffle(works.filter(w=>{const k=`${w.title}|${w.artist}`;if(seen.has(k))return false;seen.add(k);return okWork(w)}));
+}
+async function takeImages(pool,n){const out=[];while(out.length<n&&pool.length){const w=pool.shift();for(const u of [w.full_url,w.print_url,w.thumb_url].filter(Boolean)){try{out.push({im:await loadImage(proxy(u)),title:w.title,artist:w.artist});break}catch(e){}}}return out}
+// ---- music ----
+const BASE=[[62,66,69],[57,61,64],[59,62,66],[54,57,61],[55,59,62],[62,66,69],[55,59,62],[57,61,64]];
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function reverb(ctx){const len=ctx.sampleRate*2.6,b=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}const cv=ctx.createConvolver();cv.buffer=b;return cv}
+function note(ctx,out,m,t,dur,vol,type='triangle'){const o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),g2=ctx.createGain();o.type=type;o2.type='sine';o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*2;g2.gain.value=.25;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);o2.connect(g2);g2.connect(g);g.connect(out);o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05)}
+function pad(ctx,out,ms,t,dur,vol){const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;f.Q.value=.5;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+1.1);g.gain.setValueAtTime(vol,t+dur-1.1);g.gain.linearRampToValueAtTime(.0001,t+dur+.2);f.connect(g);g.connect(out);ms.forEach((m,i)=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=mtof(m+12);o.detune.value=(i-1)*6;o.connect(f);o.start(t);o.stop(t+dur+.3)})}
+async function music(ctx,dest,slides,shift,file){
+ const master=ctx.createGain(),t0=ctx.currentTime+.15,total=slides*SLIDE_S;master.gain.setValueAtTime(.0001,ctx.currentTime);master.gain.exponentialRampToValueAtTime(.9,t0+1.2);master.gain.setValueAtTime(.9,t0+total-2.2);master.gain.exponentialRampToValueAtTime(.0001,t0+total-.05);master.connect(dest);
+ if(file){const buf=await ctx.decodeAudioData(await file.arrayBuffer());const s=ctx.createBufferSource();s.buffer=buf;s.connect(master);s.start(t0);s.stop(t0+total);return t0}
+ const dry=ctx.createGain(),wet=ctx.createGain(),rev=reverb(ctx);dry.gain.value=.75;wet.gain.value=.55;dry.connect(master);rev.connect(wet);wet.connect(master);const bus=ctx.createGain();bus.connect(dry);bus.connect(rev);
+ for(let ci=0;ci<slides;ci++){const ch=BASE[ci%8].map(m=>m+shift),t=t0+ci*SLIDE_S;
+  note(ctx,bus,ch[0]-12,t,SLIDE_S+.4,.34,'sine');pad(ctx,bus,ch,t,SLIDE_S+.2,.05);
+  [ch[0],ch[1],ch[2],ch[1]+12,ch[2]+12,ch[1]+12,ch[2],ch[1]].forEach((m,i)=>note(ctx,bus,m+12,t+i*(SLIDE_S/8),1.5,.2));
+  note(ctx,bus,ch[2]+24+(ci%2?2:0),t+SLIDE_S/2,2.2,.1)}
+ return t0}
+// ---- drawing ----
+function cover(g,im){const s=Math.max(W/im.naturalWidth,H/im.naturalHeight)*1.15;g.save();g.filter='blur(28px) brightness(0.55)';g.drawImage(im,(W-im.naturalWidth*s)/2,(H-im.naturalHeight*s)/2,im.naturalWidth*s,im.naturalHeight*s);g.restore()}
+function slide(g,s,p,a){const im=s.im,r=im.naturalWidth/im.naturalHeight,z=1+.07*p;g.save();g.globalAlpha=a;if(r<1.5)cover(g,im);const base=r<1.5?Math.min(W/im.naturalWidth,H*.94/im.naturalHeight):Math.max(W/im.naturalWidth,H/im.naturalHeight),sc=base*z,w=im.naturalWidth*sc,h=im.naturalHeight*sc;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);g.restore()}
+function caption(g,l,credit,a){g.save();const gr=g.createLinearGradient(0,H*.62,0,H);gr.addColorStop(0,'rgba(10,8,6,0)');gr.addColorStop(1,'rgba(10,8,6,.82)');g.fillStyle=gr;g.fillRect(0,H*.62,W,H*.38);g.globalAlpha=a;g.textAlign='center';g.fillStyle='#F6F0E2';g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=10;g.font='italic 40px Georgia,serif';g.fillText(l[0],W/2,H-112);g.fillText(l[1],W/2,H-62);g.shadowBlur=0;g.globalAlpha=.85;g.textAlign='left';g.fillStyle='#E8C766';g.font='15px Georgia,serif';g.fillText(credit,24,H-18);g.textAlign='right';g.fillText('Great Art Classics  ·  greatartclassics.org',W-24,H-18);g.restore()}
+async function record(slides,shift,file){
+ const n=slides.length,cv=$('cv'),g=cv.getContext('2d'),ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+ const dest=ctx.createMediaStreamDestination(),stream=new MediaStream([...cv.captureStream(FPS).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+ const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6,audioBitsPerSecond:192e3}),chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);const done=new Promise(r=>rec.onstop=r);
+ const t0=await music(ctx,dest,n,shift,file),start=performance.now()+Math.max(0,(t0-ctx.currentTime)*1000);rec.start(250);
+ const total=n*SLIDE_S,F=.8,poem=POEM.slice(0,n-1).concat([POEM[11]]); // always finish on the earth/world couplet
+ await new Promise(res=>{const f=()=>{const t=Math.max(0,(performance.now()-start)/1000);if(t>=total)return res();const i=Math.min(n-1,Math.floor(t/SLIDE_S)),l=t-i*SLIDE_S;g.fillStyle='#0B0907';g.fillRect(0,0,W,H);if(i>0&&l<F)slide(g,slides[i-1],1,1);slide(g,slides[i],l/SLIDE_S,i>0&&l<F?l/F:1);caption(g,poem[i],`${slides[i].title||''}${slides[i].artist?', '+slides[i].artist:''}`.slice(0,90),Math.max(0,Math.min(1,l/.6,(SLIDE_S-l)/.6)));requestAnimationFrame(f)};f()});
+ await sleep(300);rec.stop();await done;ctx.close();
+ return{blob:new Blob(chunks,{type:mime.split(';')[0]}),ext:mime.startsWith('video/mp4')?'mp4':'webm'}}
+const SHIFTS=[0,2,-2,3,-3,5,-1,4,-4,1];
+$('go').onclick=async()=>{
+ const btn=$('go'),count=Math.max(1,Math.min(30,+$('count').value||1)),artist=($('other').value.trim()||sel.value),file=$('music').files[0]||null;
+ let dir=null;
+ if(window.showDirectoryPicker){try{const root=await showDirectoryPicker({id:'gac-slideshows',startIn:'desktop',mode:'readwrite'});dir=await root.getDirectoryHandle('Great Art Classics Slideshows',{create:true})}catch(e){log('No folder chosen. Click again and pick your Desktop.');return}}
+ btn.disabled=true;
+ try{
+  log('Choosing paintings and photographs'+(artist?` by ${artist}`:'')+'…');
+  const pool=await fetchPool(artist);if(pool.length<8)throw new Error(`Only found ${pool.length} usable works${artist?` for ${artist}`:''}. Pick another artist.`);
+  const keep=pool.slice(),made=[];
+  for(let v=1;v<=count;v++){
+   const n=8+Math.floor(Math.random()*5); // 8 to 12 slides = 30 to 45 seconds
+   if(pool.length<n){pool.push(...shuffle(keep.slice()))}
+   log(`Video ${v} of ${count}: loading ${n} images…`);
+   const slides=await takeImages(pool,n);if(slides.length<n)throw new Error('Could not load enough images. Try again.');
+   log(`Video ${v} of ${count}: recording ${Math.round(n*SLIDE_S)} seconds… keep this tab open.`);
+   const out=await record(slides,SHIFTS[(v-1)%SHIFTS.length],file);
+   const name=`slideshow-${String(v).padStart(2,'0')}-${(artist||'mixed').replace(/[^\w]+/g,'-').toLowerCase()}-${Math.round(n*SLIDE_S)}s.${out.ext}`;
+   if(dir){const fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(out.blob);await w.close()}
+   else{const a=document.createElement('a');a.href=URL.createObjectURL(out.blob);a.download=name;a.click()}
+   made.push(name);
+  }
+  log(`Done. ${made.length} video${made.length>1?'s':''} saved${dir?' to "Great Art Classics Slideshows"':' to your Downloads'}:\n`+made.join('\n'));
+ }catch(e){log('Stopped: '+(e.message||e))}
+ btn.disabled=false};
+</script></body></html>

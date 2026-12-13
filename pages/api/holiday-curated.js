@@ -48,6 +48,7 @@ const key = w => `${(w.title || '').toLowerCase().slice(0, 40)}|${(w.artist || '
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+  res.setHeader('Access-Control-Allow-Origin', '*'); // read-only public data; lets the standalone slideshow maker call it
   const cat = String(req.query.cat || '');
   const debug = req.query.debug === '1';
   res.setHeader('Cache-Control', debug ? 'no-store' : 'public, s-maxage=86400, stale-while-revalidate=604800');
