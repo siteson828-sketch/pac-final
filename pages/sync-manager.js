@@ -88,7 +88,7 @@ hr{border:none;border-top:1px solid #1e1b18;margin:1.5rem 0}
 </style>
 <div id="w">
   <div class="hdr">
-    <div><h1>Sync Manager</h1><p>Public Art Collections — database sync dashboard</p></div>
+    <div><h1>Sync Manager</h1><p>Great Art Classics — database sync dashboard</p></div>
     <span id="cnt">—</span>
   </div>
   <div class="sec">Actions</div>

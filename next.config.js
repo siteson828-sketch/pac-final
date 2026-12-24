@@ -60,6 +60,20 @@ const nextConfig = {
         destination: 'https://www.greatartclassics.org/:path',
         permanent: true,
       },
+      // The old Public Art Collections name: forward every page to the new brand/domain
+      // (excluding /api so anything still calling the old host keeps working).
+      {
+        source: '/:path((?!api/).*)',
+        has: [{ type: 'host', value: 'publicartcollections.net' }],
+        destination: 'https://www.greatartclassics.org/:path',
+        permanent: true,
+      },
+      {
+        source: '/:path((?!api/).*)',
+        has: [{ type: 'host', value: 'www.publicartcollections.net' }],
+        destination: 'https://www.greatartclassics.org/:path',
+        permanent: true,
+      },
       {
         source: '/:path((?!api/).*)',
         has: [{ type: 'host', value: 'pac-final.vercel.app' }],

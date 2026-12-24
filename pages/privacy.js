@@ -3,7 +3,7 @@ import LegalPage, { H } from '../components/LegalPage';
 export default function Privacy() {
   return (
     <LegalPage title="Privacy Policy" updated="December 8, 2026">
-      <p>This explains what Great Art Classics collects when you use greatartclassics.org and publicartcollections.net, and what we do with it. We do not sell your personal information.</p>
+      <p>This explains what Great Art Classics collects when you use greatartclassics.org, and what we do with it. We do not sell your personal information.</p>
 
       <H>What we collect</H>
       <p><strong>Account:</strong> your name, email and a securely hashed password, or your Google profile if you sign in with Google. <strong>Orders:</strong> items, shipping name and address, and email for receipts. <strong>Payments:</strong> handled by Stripe; we receive confirmation and the last digits of a card, never the full number. <strong>Usage:</strong> pages viewed, searches and basic device information, collected through cookies and analytics. <strong>Messages:</strong> emails you send us, and details you give if you join a mailing list.</p>

@@ -3,7 +3,7 @@ import LegalPage, { H } from '../components/LegalPage';
 export default function Terms() {
   return (
     <LegalPage title="Terms of Service" updated="December 8, 2026">
-      <p>These terms cover your use of greatartclassics.org and publicartcollections.net (the &ldquo;Site&rdquo;), run by Great Art Classics (&ldquo;we&rdquo;). By using the Site or placing an order you agree to them.</p>
+      <p>These terms cover your use of greatartclassics.org (the &ldquo;Site&rdquo;), run by Great Art Classics (&ldquo;we&rdquo;). By using the Site or placing an order you agree to them.</p>
 
       <H>The artwork</H>
       <p>The works shown are public-domain or openly licensed images from museum collections. We link to each museum&apos;s source. Browsing and screen-quality downloads are free. A museum&apos;s own terms may apply to its images, so check the source if you plan to reuse an image commercially.</p>
