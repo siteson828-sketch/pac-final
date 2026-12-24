@@ -123,6 +123,7 @@ export default async function handler(req, res) {
   // Apply the member discount so the recorded + Printful retail price matches the
   // discounted amount actually charged in create-payment-intent for this tier.
   const basePrice = getPrice(productName, size);
+  if (!basePrice && !payment_intent_id) return bad(res, 400, 'Unknown product option');
   const discount = tierDiscount(callerTier);
   const price = discount && basePrice
     ? (parseFloat(basePrice) * (1 - discount)).toFixed(2)

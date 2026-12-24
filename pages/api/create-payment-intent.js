@@ -4,6 +4,7 @@ import { hasStripe, createPaymentIntent } from '../../lib/stripe';
 import { CATALOG, getPrice } from '../../lib/printful-catalog';
 import { checkRateLimit } from '../../lib/rate-limit';
 import { cleanStr, isEmail, sameOrigin, clientIp, sanitizeRecipient } from '../../lib/sanitize';
+import { hasPrintfulKey, resolveCatalogVariant } from '../../lib/printful';
 import { savePendingOrder } from '../../lib/fulfill';
 import { neon } from '@neondatabase/serverless';
 import { db, getTierForUser, tierDiscount } from '../../lib/authdb';
@@ -59,6 +60,15 @@ export default async function handler(req, res) {
   const complete = ['name', 'address1', 'city', 'country_code', 'zip'].every(f => rcp && rcp[f]);
   if (!complete || rErrs.length || printUrl.length > 2000 || !/^https:\/\//i.test(printUrl)) {
     return res.status(400).json({ error: 'Please check shipping details and artwork availability.' });
+  }
+  // Before collecting payment, ensure the configured fulfillment provider
+  // actually has a variant matching the selected option. GET only.
+  if (!hasPrintfulKey()) return res.status(503).json({ error: 'Print ordering is temporarily unavailable. Please try again later.' });
+  try {
+    const variant = await resolveCatalogVariant(CATALOG[productName].printfulProductId, size);
+    if (!variant?.variant_id || variant.error) return res.status(422).json({ error: 'That product option is currently unavailable. Please choose another size or product.' });
+  } catch {
+    return res.status(503).json({ error: 'Could not check product availability. Please try again later.' });
   }
   try {
     const pi = await createPaymentIntent({

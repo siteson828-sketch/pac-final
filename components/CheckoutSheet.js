@@ -328,7 +328,8 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
   // Signed-out buyers sign in FIRST (before filling anything in), then come straight back here.
   const needsSignIn = coStep === 'details' && (authStatus !== 'authenticated' || signedOut);
   const here = checkout.art?.id ? `/artwork/${encodeURIComponent(checkout.art.id)}` : (typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/');
-  const basePrice = Number(getPrice(checkout.product.name, coSize || checkout.product.sizes?.[0])) * coQty;
+  const unitPrice = getPrice(checkout.product.name, coSize || checkout.product.sizes?.[0]);
+  const basePrice = unitPrice == null ? NaN : Number(unitPrice) * coQty;
   const rememberChoice = () => {
     try { sessionStorage.setItem('gac_pending_checkout', JSON.stringify({ path: here, product: checkout.product.name, size: coSize })); } catch (e) {}
   };

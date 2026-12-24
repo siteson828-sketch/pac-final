@@ -1,0 +1,29 @@
+# Great Art Classics – integration verification
+Run the read-only verifier on Node 22+ in an authorized environment with the
+project's existing variables. No keys or connection strings should be pasted
+into chat, committed to GitHub, or written to an audit report.
+
+In a repository checkout linked to the correct Vercel project, the owner can use:
+```sh
+vercel env run -e production -- npm run verify:integrations
+```
+This runs the command using environment variables without intentionally writing them
+to a file. It does not deploy or update settings. If the Vercel environment
+blocks export of sensitive variables, leave them protected and inspect the provider
+dashboards instead. Review and share only the redacted report, not environment
+variables or credentials.
+
+The output distinguishes configuration presence from provider GET checks. Stripe
+prices must be active USD monthly prices at the advertised amounts. Confirm the
+account belongs to Great Art Classics and verify webhook signing configuration
+separately. Printful product titles and every matched size need review; a matching
+size by itself is not proof the product ID is correct. A Resend send-only key may
+reject a domains GET without being invalid. Ship24 is checked for configuration
+only so tracking credits are not consumed. Neither a successful read nor a
+successful preview deployment proves a real order will be fulfilled.
+
+The verifier only performs provider GET requests and a database SELECT 1. It
+does not send messages, create orders, charge cards, modify payment settings,
+create database objects, enable SMS, or change sync. Keep SMS and artwork sync
+disabled and GoHighLevel unconfigured. Do not run a real end-to-end order until
+the owner separately authorizes it.

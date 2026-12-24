@@ -122,13 +122,14 @@ test('ambiguous historical payment is flagged, never blindly resubmitted', async
   assert.equal(t.counts().createCount, 0);
 });
 
-async function paymentStart({ saveFails = false, invalidAddress = false } = {}) {
+async function paymentStart({ saveFails = false, invalidAddress = false, variantUnavailable = false, printfulMissing = false } = {}) {
   let calls = 0;
   const m = await loadModule('pages/api/create-payment-intent.js', {
     'next-auth/next': { getServerSession: async () => ({ user: { id: 7 } }) },
     './auth/[...nextauth]': { authOptions: {} },
     '../../lib/stripe': { hasStripe: () => true, createPaymentIntent: async () => { calls++; return { id: fixedPi, client_secret: 'fake-secret' }; } },
-    '../../lib/printful-catalog': { CATALOG: { Print: {} }, getPrice: () => '18.00' },
+    '../../lib/printful-catalog': { CATALOG: { Print: { printfulProductId: 1 } }, getPrice: () => '18.00' },
+    '../../lib/printful': { hasPrintfulKey: () => !printfulMissing, resolveCatalogVariant: async () => variantUnavailable ? { error: 'Unavailable' } : { variant_id: 123 } },
     '../../lib/rate-limit': { checkRateLimit: async () => ({ allowed: true }) },
     '../../lib/sanitize': { cleanStr: v => String(v || ''), isEmail: () => true, sameOrigin: () => true, clientIp: () => '', sanitizeRecipient: () => ({ recipient: invalidAddress ? {} : { name: 'Test', address1: 'Test', city: 'Test', country_code: 'US', zip: '00000' }, errors: [] }) },
     '../../lib/fulfill': { savePendingOrder: async (_sql, order) => { assert.equal(order.amount_cents, 1800); if (saveFails) throw new Error('DB failure'); } },
@@ -202,4 +203,32 @@ test('follow-up cannot run with missing cron and admin secrets', async () => {
     await m.default({ headers, query: {} }, res);
     assert.equal(res.code, 401);
   }
+});
+
+test('unavailable Printful variant blocks payment before creation', async () => {
+  const res = await paymentStart({ variantUnavailable: true });
+  assert.equal(res.code, 422);
+  assert.equal(res.calls, 0);
+});
+test('missing fulfillment credentials block payment before creation', async () => {
+  const res = await paymentStart({ printfulMissing: true });
+  assert.equal(res.code, 503);
+  assert.equal(res.calls, 0);
+});
+test('Printful dimensions match across multiplication and inch notation', async () => {
+  const m = await loadModule('lib/printful.js', {});
+  assert.equal(m.chooseCatalogVariant([{id:12,size:'8x10 inches'}], '8×10"').variant_id, 12);
+});
+test('Printful must not silently substitute the wrong size or out-of-stock variant', async () => {
+  const m = await loadModule('lib/printful.js', {});
+  assert.ok(m.chooseCatalogVariant([{id:12,size:'11 oz'}], '15oz').error);
+  assert.ok(m.chooseCatalogVariant([{id:13,size:'15 oz',in_stock:false}], '15oz').error);
+  assert.equal(m.chooseCatalogVariant([{id:14,size:'16 oz'}], '16oz').variant_id, 14);
+  assert.equal(m.chooseCatalogVariant([{id:15,size:'15x15'}], 'Standard').variant_id, 15);
+});
+test('server rejects unlisted options instead of charging the default price', async () => {
+  const m = await loadModule('lib/printful-catalog.js', {});
+  assert.equal(m.getPrice('Mug', '11oz'), '14.00');
+  assert.equal(m.getPrice('Mug', 'unknown'), null);
+  assert.equal(m.getPrice('Mug', ''), null);
 });
