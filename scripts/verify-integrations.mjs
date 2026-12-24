@@ -26,7 +26,7 @@ const stripe = path => get('https://api.stripe.com/v1' + path, env.STRIPE_SECRET
 report.configuration = {
   database: config(['DATABASE_URL']),
   auth: config(['NEXTAUTH_SECRET', 'NEXTAUTH_URL']),
-  stripe: config(['STRIPE_SECRET_KEY', 'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_EXPLORER', 'STRIPE_PRICE_COLLECTOR', 'STRIPE_PRICE_PATRON']),
+  stripe: config(['STRIPE_SECRET_KEY', 'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_EXPLORER', 'STRIPE_PRICE_COLLECTOR', 'STRIPE_PRICE_PATRON', 'STRIPE_GAC_PORTAL_CONFIGURATION']),
   printful: config(['PRINTFUL_API_KEY']),
   resend: config(['RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'MAIL_POSTAL_ADDRESS']),
   ship24: config(['SHIP24_API_KEY', 'SHIP24_WEBHOOK_SECRET']),
@@ -58,6 +58,10 @@ if (present('STRIPE_SECRET_KEY')) {
     const p = result.data;
     report.stripe.membership[tier] = { status: result.status, correct: !!p && p.active === true && p.currency === 'usd' && p.unit_amount === cents && p.recurring?.interval === 'month' && p.recurring?.interval_count === 1 && p.livemode === (report.stripe.keyMode === 'live') };
   }
+  if (present('STRIPE_GAC_PORTAL_CONFIGURATION')) {
+    const portal = await stripe('/billing_portal/configurations/' + encodeURIComponent(env.STRIPE_GAC_PORTAL_CONFIGURATION));
+    report.stripe.portal = { status: portal.status, active: portal.data?.active === true, cancellationEnabled: portal.data?.features?.subscription_cancel?.enabled === true };
+  } else report.stripe.portal = { status: 'not_configured' };
   const hooks = await stripe('/webhook_endpoints?limit=100');
   const required = ['payment_intent.succeeded', 'checkout.session.completed', 'invoice.payment_succeeded', 'customer.subscription.updated', 'customer.subscription.deleted'];
   const matches = (hooks.data?.data || []).filter(h => h.url === 'https://www.greatartclassics.org/api/stripe-webhook' || h.url === 'https://greatartclassics.org/api/stripe-webhook');

@@ -75,7 +75,7 @@ export default async function handler(req, res) {
       amountCents,
       currency: 'usd',
       receiptEmail,
-      metadata: { order_user_id: String(session.user.id), product: productName, size: size || '', quantity: String(qty), work: work || '', tier, discount: String(discount),
+      metadata: { store: 'greatartclassics', order_user_id: String(session.user.id), product: productName, size: size || '', quantity: String(qty), work: work || '', tier, discount: String(discount),
         gift_message: giftMessage || '', gift_recipient: giftRecipient || '', gift_occasion: giftOccasion || '' },
     });
     // Failure to persist or verify this record is fatal. Never return the

@@ -27,3 +27,23 @@ does not send messages, create orders, charge cards, modify payment settings,
 create database objects, enable SMS, or change sync. Keep SMS and artwork sync
 disabled and GoHighLevel unconfigured. Do not run a real end-to-end order until
 the owner separately authorizes it.
+
+
+## Shared Stripe account isolation
+
+Tiguana is shared with MyTrace. Do not alter account-level branding, statement
+descriptor, payout settings, payment method settings, MyTrace products, or the
+existing MyTrace webhook. Great Art Classics checkout sessions and payments carry
+`store=greatartclassics` metadata. The webhook acknowledges unrelated and test
+events without database access. Subscription lifecycle changes are scoped to
+the exact subscription, not a shared Stripe customer.
+
+Before activating membership checkout, provision three separate active monthly USD
+prices on Great Art Classics products ($9.99 Explorer, $19.99 Collector, $49.99
+Patron), a separate Great Art Classics billing portal configuration
+(`STRIPE_GAC_PORTAL_CONFIGURATION`), and a separate destination at
+`https://www.greatartclassics.org/api/stripe-webhook`. Do not overwrite MyTrace
+configuration. Confirm with the owner before provisioning or applying variables.
+The Stripe webhook signing secret for the new destination must be set privately
+in Vercel, and the final routing and webhook signature must be verified before
+launch. Old untagged orders require reconciliation rather than automatic replay.

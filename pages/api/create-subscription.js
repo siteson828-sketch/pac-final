@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   }
 
   if (!hasStripe() || !hasSubscriptionPrices()) {
-    return res.status(501).json({ error: 'Subscriptions are not configured yet. Run /api/setup-subscription-prices and set the price env vars.' });
+    return res.status(501).json({ error: 'Membership checkout is not configured yet. Please check back soon.' });
   }
 
   let session = null;
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
       clientReferenceId: user?.id || session.user.id,
       successUrl: `${origin}/order-success?tier=${tier}`,
       cancelUrl: `${origin}/pricing?canceled=1`,
-      metadata: { tier, userId: String(user?.id || session.user.id || ''), email: session.user.email },
+      metadata: { store: 'greatartclassics', tier, userId: String(user?.id || session.user.id || ''), email: session.user.email },
     });
     return res.status(200).json({ url: checkout.url });
   } catch (e) {

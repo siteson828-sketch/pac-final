@@ -6,8 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-async function loadModule(file, stubs) {
-  const context = vm.createContext({ console: { error() {}, log() {} }, process: { env: {} }, Buffer });
+async function loadModule(file, stubs, env = {}) {
+  const context = vm.createContext({ console: { error() {}, log() {} }, process: { env }, Buffer });
   const module = new vm.SourceTextModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), { context });
   await module.link(async (specifier) => {
     assert.ok(Object.hasOwn(stubs, specifier), 'Unmocked dependency: ' + specifier);
@@ -156,26 +156,60 @@ test('valid persisted checkout releases payment credentials', async () => {
   assert.equal(res.body.client_secret, 'fake-secret');
 });
 
-async function webhook({ ledgerFails = false, authFails = false, paidOrder = false } = {}) {
-  const event = paidOrder
-    ? { type: 'payment_intent.succeeded', data: { object: { id: fixedPi, metadata: { product: 'Print' } } } }
-    : { type: 'checkout.session.completed', data: { object: { client_reference_id: '7', metadata: { tier: 'collector' }, subscription: 'sub_fake', customer_details: {} } } };
+async function webhook({ ledgerFails = false, authFails = false, paidOrder = false, foreign = false, testMode = false, override = null } = {}) {
+  const store = foreign ? 'mytrace' : 'greatartclassics';
+  const obj = paidOrder
+    ? { id: fixedPi, metadata: { store, product: 'Print', order_user_id: '7' } }
+    : { client_reference_id: '7', mode: 'subscription', payment_status: 'paid', metadata: { store, tier: 'collector', userId: '7' }, subscription: 'sub_fake', customer: 'cus_fake', customer_details: {} };
+  const event = override || { livemode: !testMode, type: paidOrder ? 'payment_intent.succeeded' : 'checkout.session.completed', data: { object: obj } };
+  const calls = { db: 0, fulfill: 0, giving: 0, queries: [] };
   const module = await loadModule('pages/api/stripe-webhook.js', {
-    '../../lib/authdb': { db: () => async () => [], ensureAuthTables: async () => { if (authFails) throw new Error('db unavailable'); } },
-    '../../lib/stripe': { constructWebhookEvent: () => event, retrieveSubscription: async () => ({ current_period_end: 2000000000 }) },
-    '../../lib/giving': { ensureGivingTable: async () => {}, recordGiving: async () => { if (ledgerFails) throw new Error('ledger unavailable'); } },
-    '../../lib/fulfill': { fulfillPaidOrder: async () => ({ ok: false, reason: 'no_pending', retry: true }) },
-  });
+    '../../lib/authdb': { db: () => { calls.db++; return async (strings, ...values) => { calls.queries.push({ sql: strings.join('?'), values }); return []; }; }, ensureAuthTables: async () => { if (authFails) throw new Error('db unavailable'); } },
+    '../../lib/stripe': { constructWebhookEvent: () => event, retrieveSubscription: async () => ({ current_period_end: 2000000000, customer: 'cus_fake', metadata: { store, userId: '7' }, items: { data: [{ price: { id: 'price_gac' } }] } }) },
+    '../../lib/giving': { ensureGivingTable: async () => {}, recordGiving: async () => { calls.giving++; if (ledgerFails) throw new Error('ledger unavailable'); } },
+    '../../lib/fulfill': { fulfillPaidOrder: async () => { calls.fulfill++; return { ok: false, reason: 'no_pending', retry: true }; } },
+  }, { STRIPE_PRICE_COLLECTOR: 'price_gac' });
   const res = { status(n) { this.code = n; return this; }, json(body) { this.body = body; return this; } };
   const req = { method: 'POST', headers: {}, async *[Symbol.asyncIterator]() { yield '{}'; } };
   await module.default(req, res);
-  return res.code;
+  return { code: res.code, body: res.body, ...calls };
 }
 test('webhook returns retryable error when membership database or giving ledger fails', async () => {
-  assert.equal(await webhook({ ledgerFails: true }), 500);
-  assert.equal(await webhook({ authFails: true }), 500);
-  assert.equal(await webhook({ paidOrder: true }), 500);
-  assert.equal(await webhook(), 200);
+  assert.equal((await webhook({ ledgerFails: true })).code, 500);
+  assert.equal((await webhook({ authFails: true })).code, 500);
+  assert.equal((await webhook({ paidOrder: true })).code, 500);
+  assert.equal((await webhook()).code, 200);
+});
+test('shared Stripe account: other-store payments and checkout events never touch GAC DB', async () => {
+  for (const paidOrder of [true, false]) {
+    const r = await webhook({ foreign: true, paidOrder, authFails: true });
+    assert.equal(r.code, 200);
+    assert.equal(r.body.ignored, true);
+    assert.equal(r.db, 0);
+    assert.equal(r.fulfill, 0);
+    assert.equal(r.giving, 0);
+  }
+});
+test('shared Stripe account: test-mode and untagged events do not change GAC state', async () => {
+  assert.equal((await webhook({ testMode: true, paidOrder: true })).db, 0);
+  for (const type of ['customer.subscription.deleted','customer.subscription.updated','invoice.payment_succeeded','checkout.session.completed','payment_intent.succeeded']) {
+    const r = await webhook({ override: { type, livemode: true, data: { object: { id: 'foreign', customer: 'cus_shared', metadata: { tier: 'collector', product: 'MyTrace' } } } } });
+    assert.equal(r.db, 0);
+    assert.equal(r.code, 200);
+  }
+});
+test('GAC subscription cancellation scopes updates to the exact subscription, not shared customer', async () => {
+  const r = await webhook({ override: { type: 'customer.subscription.deleted', livemode: true, data: { object: { id: 'sub_gac', customer: 'cus_shared', metadata: { store: 'greatartclassics' } } } } });
+  assert.equal(r.code, 200);
+  assert.equal(r.queries.length, 1);
+  assert.match(r.queries[0].sql, /WHERE stripe_subscription_id=\?/);
+  assert.doesNotMatch(r.queries[0].sql, /OR stripe_customer_id/);
+  assert.deepEqual(r.queries[0].values, ['sub_gac']);
+});
+test('modern Stripe renewal invoice uses marked subscription and GAC price', async () => {
+  const r = await webhook({ override: { type: 'invoice.payment_succeeded', livemode: true, data: { object: { id: 'in_gac', billing_reason: 'subscription_cycle', parent: { subscription_details: { subscription: 'sub_gac', metadata: { store: 'greatartclassics' } } }, lines: { data: [{ pricing: { price_details: { price: 'price_gac' } } }] } } } } });
+  assert.equal(r.code, 200);
+  assert.equal(r.giving, 1);
 });
 
 test('security status cannot be accessed with an unset admin secret', async () => {

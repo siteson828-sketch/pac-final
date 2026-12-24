@@ -21,6 +21,11 @@ function tierForPrice(priceId) {
   return null;
 }
 
+const STORE = 'greatartclassics';
+const knownTier = tier => ['explorer', 'collector', 'patron'].includes(tier);
+const invoicePrice = line => line?.pricing?.price_details?.price || line?.price?.id;
+const invoiceSubscription = invoice => invoice?.parent?.subscription_details?.subscription || invoice?.subscription;
+const invoiceMetadata = invoice => invoice?.parent?.subscription_details?.metadata || invoice?.subscription_details?.metadata;
 const toIso = sec => (sec ? new Date(sec * 1000).toISOString() : null);
 
 export default async function handler(req, res) {
@@ -35,10 +40,31 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: `Webhook Error: ${e.message}` });
   }
 
+  // A Stripe account may serve several unrelated stores. Webhook destinations
+  // receive account-wide events, so acknowledge foreign events before DB access.
+  const obj = event.data?.object;
+  if (!obj || event.livemode !== true) return res.status(200).json({ received: true, ignored: true });
+  const type = event.type;
+  let eventTier = null;
+  if (type === 'payment_intent.succeeded') {
+    if (obj.metadata?.store !== STORE || !obj.metadata?.product || !obj.metadata?.order_user_id) return res.status(200).json({ received: true, ignored: true });
+  } else if (type === 'checkout.session.completed') {
+    if (obj.metadata?.store !== STORE || obj.mode !== 'subscription' || obj.payment_status !== 'paid' ||
+        !knownTier(obj.metadata?.tier) || !obj.subscription || !/^\d+$/.test(String(obj.client_reference_id || '')) ||
+        String(obj.metadata.userId) !== String(obj.client_reference_id)) return res.status(200).json({ received: true, ignored: true });
+  } else if (type === 'invoice.payment_succeeded') {
+    const tiers = new Set((obj.lines?.data || []).map(line => tierForPrice(invoicePrice(line))).filter(Boolean));
+    if (invoiceMetadata(obj)?.store !== STORE || !invoiceSubscription(obj) || tiers.size !== 1 ||
+        obj.billing_reason !== 'subscription_cycle') return res.status(200).json({ received: true, ignored: true });
+    eventTier = [...tiers][0];
+  } else if (type === 'customer.subscription.updated' || type === 'customer.subscription.deleted') {
+    if (obj.metadata?.store !== STORE) return res.status(200).json({ received: true, ignored: true });
+  } else return res.status(200).json({ received: true, ignored: true });
+
   // Paid print orders: submit to Printful here too, so the order ships even if the
   // customer's browser never reaches /api/create-order. Idempotent. A 500 makes
   // Stripe retry the delivery automatically (for up to ~3 days).
-  if (event.type === 'payment_intent.succeeded' && event.data.object?.metadata?.product) {
+  if (type === 'payment_intent.succeeded') {
     try {
       const out = await fulfillPaidOrder(db(), event.data.object.id);
       if (!out.ok && (out.retry || out.reason === 'no_pending')) {
@@ -56,7 +82,6 @@ export default async function handler(req, res) {
     const sql = db();
     await ensureAuthTables(sql);
     await ensureGivingTable(sql);
-    const obj = event.data.object;
 
     // The giving ledger has a unique dedupe key, so retries are safe.
     // Propagate write failures instead of acknowledging a lost payment record.
@@ -69,10 +94,12 @@ export default async function handler(req, res) {
         const customerId = obj.customer || null;
         const subId = obj.subscription || null;
         let subEnd = null;
-        if (subId) {
-          try { const sub = await retrieveSubscription(subId); subEnd = toIso(sub.current_period_end); }
-          catch (e) { /* period end will land via subscription.updated */ }
-        }
+        const sub = await retrieveSubscription(subId);
+        const subPrice = sub.items?.data?.[0]?.price?.id;
+        if (sub.metadata?.store !== STORE || tierForPrice(subPrice) !== tier ||
+            String(sub.metadata?.userId) !== String(userId) || sub.customer !== customerId)
+          return res.status(200).json({ received: true, ignored: true });
+        subEnd = toIso(sub.current_period_end || sub.items?.data?.[0]?.current_period_end);
         if (Number.isFinite(userId) && tier) {
           await sql`UPDATE users SET tier=${tier}, stripe_customer_id=${customerId},
                     stripe_subscription_id=${subId}, subscription_end=${subEnd} WHERE id=${userId}`;
@@ -97,9 +124,7 @@ export default async function handler(req, res) {
       // Skipped for the very first invoice (billing_reason 'subscription_create'),
       // which checkout.session.completed already recorded.
       case 'invoice.payment_succeeded': {
-        if (obj.billing_reason === 'subscription_create') break;
-        const priceId = obj.lines?.data?.[0]?.price?.id;
-        const tier = tierForPrice(priceId);
+        const tier = eventTier;
         if (tier) {
           const addr = obj.customer_address || {};
           await logGiving({
@@ -107,7 +132,7 @@ export default async function handler(req, res) {
             subscriberEmail: obj.customer_email,
             subscriberName: obj.customer_name,
             city: addr.city, state: addr.state, country: addr.country,
-            stripeSubscriptionId: obj.subscription || null,
+            stripeSubscriptionId: invoiceSubscription(obj) || null,
             dedupeKey: `inv:${obj.id}`,
           });
         }
@@ -118,15 +143,15 @@ export default async function handler(req, res) {
         const tier = tierForPrice(priceId);
         const active = ['active', 'trialing'].includes(obj.status);
         const newTier = active && tier ? tier : 'free';
-        const subEnd = active ? toIso(obj.current_period_end) : null;
+        const subEnd = active ? toIso(obj.current_period_end || obj.items?.data?.[0]?.current_period_end) : null;
         await sql`UPDATE users SET tier=${newTier}, subscription_end=${subEnd},
                   stripe_customer_id=COALESCE(stripe_customer_id, ${obj.customer || null})
-                  WHERE stripe_subscription_id=${obj.id} OR stripe_customer_id=${obj.customer || null}`;
+                  WHERE stripe_subscription_id=${obj.id}`;
         break;
       }
       case 'customer.subscription.deleted': {
         await sql`UPDATE users SET tier='free', subscription_end=NULL
-                  WHERE stripe_subscription_id=${obj.id} OR stripe_customer_id=${obj.customer || null}`;
+                  WHERE stripe_subscription_id=${obj.id}`;
         break;
       }
       default:
