@@ -53,34 +53,33 @@ export default async function handler(req, res) {
   const discount = tierDiscount(tier);
   const amountCents = Math.round(unitCents * qty * (1 - discount));
 
+  // Validate the recoverable order BEFORE creating payment credentials.
+  const { recipient: rcp, errors: rErrs } = sanitizeRecipient(body.recipient);
+  const printUrl = String(body.print_url || '').trim();
+  const complete = ['name', 'address1', 'city', 'country_code', 'zip'].every(f => rcp && rcp[f]);
+  if (!complete || rErrs.length || printUrl.length > 2000 || !/^https:\/\//i.test(printUrl)) {
+    return res.status(400).json({ error: 'Please check shipping details and artwork availability.' });
+  }
   try {
     const pi = await createPaymentIntent({
       amountCents,
       currency: 'usd',
       receiptEmail,
-      metadata: { product: productName, size: size || '', quantity: String(qty), work: work || '', tier, discount: String(discount),
+      metadata: { order_user_id: String(session.user.id), product: productName, size: size || '', quantity: String(qty), work: work || '', tier, discount: String(discount),
         gift_message: giftMessage || '', gift_recipient: giftRecipient || '', gift_occasion: giftOccasion || '' },
     });
-    // Safety net: store the full order server-side NOW, so a paid order can be
-    // sent to Printful even if the customer's browser never gets to call
-    // /api/create-order (closed tab, lost signal). Non-fatal: the browser path
-    // still works and writes the same row if this is skipped.
-    try {
-      const { recipient: rcp, errors: rErrs } = sanitizeRecipient(body.recipient);
-      const printUrl = String(body.print_url || '').trim().slice(0, 2000);
-      const complete = ['name', 'address1', 'city', 'country_code', 'zip'].every(f => rcp && rcp[f]);
-      if (complete && !rErrs.length && /^https:\/\//i.test(printUrl)) {
-        await savePendingOrder(neon(process.env.DATABASE_URL), {
-          payment_intent_id: pi.id,
-          user_id: session.user.id,
-          product: productName, size, quantity: qty,
-          print_url: printUrl, work,
-          retail_price: (parseFloat(unit) * (1 - discount)).toFixed(2),
-          recipient: rcp,
-          gift: { message: giftMessage, recipient: giftRecipient, occasion: giftOccasion },
-        });
-      }
-    } catch (e) { console.error('create-payment-intent: pending order save failed:', e.message); }
+    // Failure to persist or verify this record is fatal. Never return the
+    // PaymentIntent client secret for an unrecoverable checkout.
+    await savePendingOrder(neon(process.env.DATABASE_URL), {
+      payment_intent_id: pi.id,
+      user_id: session.user.id,
+      amount_cents: amountCents,
+      product: productName, size, quantity: qty,
+      print_url: printUrl, work,
+      retail_price: (parseFloat(unit) * (1 - discount)).toFixed(2),
+      recipient: rcp,
+      gift: { message: giftMessage, recipient: giftRecipient, occasion: giftOccasion },
+    });
     return res.status(200).json({
       configured: true,
       client_secret: pi.client_secret,

@@ -7,7 +7,7 @@ import { CATALOG, getPrice } from '../../lib/printful-catalog';
 import { hasStripe, retrievePaymentIntent } from '../../lib/stripe';
 import { hasGhl, upsertContact as ghlUpsert } from '../../lib/ghl';
 import { verifyToken } from '../../lib/order-token';
-import { savePendingOrder, fulfillPaidOrder } from '../../lib/fulfill';
+import { ensureFulfillTables, fulfillPaidOrder } from '../../lib/fulfill';
 import { checkRateLimit } from '../../lib/rate-limit';
 import { sanitizeRecipient, sameOrigin } from '../../lib/sanitize';
 import { isIpBlocked, recordAuthFailure, logSecurityEvent } from '../../lib/security';
@@ -149,15 +149,14 @@ export default async function handler(req, res) {
   // --- paid orders: one guarded fulfillment path ---
   // The same function is used by the Stripe webhook and the reconcile cron, so a
   // given payment can only ever create one Printful order, and an order is never
-  // lost if this request dies. The row written at payment start (if any) wins.
+  // lost if this request dies. Only the row written at payment start may authorize paid fulfillment.
   if (paid) {
     try {
-      await savePendingOrder(sql, {
-        payment_intent_id, user_id: authSession.user.id,
-        product: productName, size, quantity: qty, print_url, work,
-        retail_price: price, recipient: r,
-        gift: { message: giftMessage, recipient: giftRecipient, occasion: giftOccasion },
-      });
+      await ensureFulfillTables(sql);
+      const saved = await sql`SELECT user_id FROM pending_orders WHERE payment_intent_id=${payment_intent_id}`;
+      if (saved.length !== 1 || String(saved[0].user_id) !== String(authSession.user.id)) {
+        return bad(res, 403, 'We could not verify this order. If you have paid, contact support and do not pay again.');
+      }
       const out = await fulfillPaidOrder(sql, payment_intent_id);
       if (out.ok) {
         if (!out.already && !out.inProgress) {
@@ -172,8 +171,10 @@ export default async function handler(req, res) {
             : 'Payment received and order submitted to Printful (confirmed).',
         });
       }
-      console.error('create-order: fulfillment will be retried automatically:', out);
-      return bad(res, 502, 'Payment received. We hit a snag submitting your order and are retrying automatically. Please do not pay again.');
+      console.error('create-order: paid fulfillment incomplete:', out.reason);
+      return bad(res, 502, out.retry
+        ? 'Payment received. We are retrying your order automatically. Please do not pay again.'
+        : 'Payment received. Your order needs our review. Please contact support and do not pay again.');
     } catch (e) {
       console.error('create-order: paid fulfillment error:', e);
       return bad(res, 502, 'Payment received. We hit a snag submitting your order and are retrying automatically. Please do not pay again.');

@@ -41,7 +41,7 @@ export default async function handler(req, res) {
   if (event.type === 'payment_intent.succeeded' && event.data.object?.metadata?.product) {
     try {
       const out = await fulfillPaidOrder(db(), event.data.object.id);
-      if (!out.ok && out.retry) {
+      if (!out.ok && (out.retry || out.reason === 'no_pending')) {
         console.error('stripe-webhook: print order fulfillment failed, asking Stripe to retry:', out);
         return res.status(500).json({ error: 'fulfillment failed, retry' });
       }
@@ -58,12 +58,9 @@ export default async function handler(req, res) {
     await ensureGivingTable(sql);
     const obj = event.data.object;
 
-    // Record 35% into the giving fund, isolated so a giving failure can NEVER
-    // block the tier update below (which is the webhook's primary job).
-    const logGiving = async (args) => {
-      try { await recordGiving(sql, args); }
-      catch (e) { console.error('giving record error:', e.message); }
-    };
+    // The giving ledger has a unique dedupe key, so retries are safe.
+    // Propagate write failures instead of acknowledging a lost payment record.
+    const logGiving = (args) => recordGiving(sql, args);
 
     switch (event.type) {
       case 'checkout.session.completed': {
@@ -137,9 +134,9 @@ export default async function handler(req, res) {
     }
   } catch (e) {
     console.error('stripe-webhook handler error:', e.message);
-    // Return 200 anyway so Stripe doesn't hammer retries on a transient DB blip;
-    // subscription.updated events will reconcile tier on the next cycle.
-    return res.status(200).json({ received: true, warning: 'handler error logged' });
+    // Acknowledge only after durable processing; Stripe can retry transient
+    // failures. Membership and giving writes are idempotent for the same event.
+    return res.status(500).json({ error: 'Webhook processing failed; retry' });
   }
 
   return res.status(200).json({ received: true });

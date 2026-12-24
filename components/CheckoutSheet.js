@@ -231,6 +231,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
     if (!stripeRef.current || !elementsRef.current) return;
     setCoBusy(true);
     setCoError(null);
+    let paymentSucceeded = false;
     try {
       const { error, paymentIntent } = await stripeRef.current.confirmPayment({
         elements: elementsRef.current,
@@ -241,6 +242,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
         setCoError(`Payment ${paymentIntent?.status || 'not completed'}`);
         return;
       }
+      paymentSucceeded = true;
       const art = checkout.art;
       let sessionToken = null;
       try { sessionToken = (await fetch('/api/order-token').then(r => r.json())).token; } catch (e) {}
@@ -273,7 +275,12 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
         if (onOrdered) { try { onOrdered(checkout.art, checkout.product); } catch (e) {} }
       }
     } catch (e) {
-      setCoError(e.message);
+      if (paymentSucceeded) {
+        setCoResult({ ok: false, msg: 'Payment received. We could not load order confirmation. Please do not pay again; contact support if you need help.' });
+        setCoStep('result');
+      } else {
+        setCoError(e.message);
+      }
     } finally {
       setCoBusy(false);
     }

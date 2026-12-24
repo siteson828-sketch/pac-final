@@ -60,7 +60,7 @@ export default function Pricing() {
       price: '$9.99',
       period: 'per month',
       color: '#8A8178',
-      gives: '$3.50/month goes to Asheville kids',
+      gives: '$3.50/month set aside for Asheville kids',
       features: [
         'Browse 2 million+ artworks from 120+ museums',
         'AI-powered search',
@@ -79,7 +79,7 @@ export default function Pricing() {
       price: '$19.99',
       period: 'per month',
       color: '#B8942A',
-      gives: '$7.00/month goes to Asheville kids',
+      gives: '$7.00/month set aside for Asheville kids',
       features: [
         'Everything in Explorer',
         '10% discount on all orders',
@@ -95,7 +95,7 @@ export default function Pricing() {
       price: '$49.99',
       period: 'per month',
       color: '#F0EAD8',
-      gives: '$17.50/month goes to Asheville kids',
+      gives: '$17.50/month set aside for Asheville kids',
       features: [
         'Everything in Collector',
         '20% discount on all orders',
@@ -188,7 +188,7 @@ export default function Pricing() {
             Access the World&apos;s Art
           </h1>
           <p style={{ fontSize: 16, color: 'var(--muted-solid)', maxWidth: 520, margin: '0 auto', lineHeight: 1.8 }}>
-            Browsing, AI search, gigapixel zoom, and full-resolution downloads are free for everyone. Sign in to order museum-quality prints — members get a discount, and 35% of every membership supports arts education for Asheville kids.
+            Browsing, AI search, gigapixel zoom, and full-resolution downloads are free for everyone. Sign in to order museum-quality prints — Collector and Patron members get discounts, and 35% of every membership supports arts education for Asheville kids.
           </p>
           {error && (
             <div style={{ marginTop: 22, display: 'inline-block', background: 'rgba(180,60,40,0.14)', border: '1px solid rgba(200,80,60,0.4)', color: '#E0A090', borderRadius: 'var(--radius)', padding: '10px 16px', fontSize: 13 }}>
