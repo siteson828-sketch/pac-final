@@ -176,3 +176,30 @@ test('webhook returns retryable error when membership database or giving ledger 
   assert.equal(await webhook({ paidOrder: true }), 500);
   assert.equal(await webhook(), 200);
 });
+
+test('security status cannot be accessed with an unset admin secret', async () => {
+  const forbidden = () => { throw new Error('No database or telemetry calls expected'); };
+  const m = await loadModule('pages/api/security-status.js', {
+    '@neondatabase/serverless': { neon: forbidden },
+    '../../lib/sanitize': { clientIp: forbidden },
+    '../../lib/security': { isIpBlocked: forbidden, recordAuthFailure: forbidden, logSecurityEvent: forbidden, SECURITY: {} },
+    '../../lib/validateEnv': { validateEnv: forbidden },
+  });
+  const res = { status(n) { this.code = n; return this; }, json() {} };
+  await m.default({ query: {}, headers: {} }, res);
+  assert.equal(res.code, 503);
+});
+
+test('follow-up cannot run with missing cron and admin secrets', async () => {
+  const forbidden = () => { throw new Error('No email or database calls expected'); };
+  const m = await loadModule('pages/api/send-followup.js', {
+    '@neondatabase/serverless': { neon: forbidden },
+    '../../lib/leads': { ensureLeadsTable: forbidden, markStageSent: forbidden },
+    '../../lib/email': { sendEmail: forbidden, emailShell: forbidden, hasEmail: forbidden },
+  });
+  for (const headers of [{}, { authorization: 'Bearer undefined' }]) {
+    const res = { status(n) { this.code = n; return this; }, json() {} };
+    await m.default({ headers, query: {} }, res);
+    assert.equal(res.code, 401);
+  }
+});

@@ -9,6 +9,11 @@ import { test, expect } from '@playwright/test';
 // Mocks (client-side only, this browser): auth session + paid tier so the gated
 // product UI renders, and the order endpoints so no real order/payment happens.
 test.beforeEach(async ({ context }) => {
+  await context.route('**/*', route => {
+    const req = route.request();
+    if (req.resourceType() === 'image' && !req.url().startsWith('http://localhost') && !req.url().startsWith('http://127.0.0.1')) return route.abort();
+    return route.fallback();
+  });
   await context.route('**/api/auth/session', r => r.fulfill({
     contentType: 'application/json',
     body: JSON.stringify({ user: { name: 'Test', email: 't@e.com' }, expires: '2099-01-01T00:00:00.000Z' }),
@@ -82,6 +87,29 @@ test('viewer: product tile opens checkout in place', async ({ page }) => {
 
 test('artwork detail: product button opens checkout in place', async ({ page, request }) => {
   const { works } = await (await request.get('/api/artworks?limit=1')).json();
-  await page.goto(`/artwork/${works[0].id}`);
+  await page.goto(`/artwork/${works[0].id}`, { waitUntil: 'domcontentloaded' });
   await completeCheckout(page, '.prod');
+});
+
+test('signed-out artwork shopper sees prices and a free-account prompt', async ({ page, context, request }) => {
+  await context.route('**/api/auth/session', r => r.fulfill({ contentType: 'application/json', body: '{}' }));
+  const { works } = await (await request.get('/api/artworks?limit=1')).json();
+  await page.goto(`/artwork/${works[0].id}`, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://www.greatartclassics.org/artwork/${works[0].id}`);
+  await expect(page.locator('.prod').first()).toContainText('from $18');
+  await page.locator('.prod').first().click();
+  await expect(page.locator('.co-sheet')).toContainText('A paid membership is not required');
+  await expect(page.locator('.co-sheet a', { hasText: 'Create an account' })).toBeVisible();
+  await expect(page.locator('.co-sheet .co-input')).toHaveCount(0);
+});
+
+test('customer information links point to real pages', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('footer a', { hasText: 'How Prints Work' })).toHaveAttribute('href', '/prints');
+  await expect(page.locator('footer a', { hasText: 'Shipping & Returns' })).toHaveAttribute('href', '/shipping-returns');
+  for (const [path, heading] of [['/prints', 'How Prints Work'], ['/shipping-returns', 'Shipping & Returns'], ['/contact', 'Contact Great Art Classics']]) {
+    const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(response.status()).toBe(200);
+    await expect(page.locator('h1')).toHaveText(heading);
+  }
 });

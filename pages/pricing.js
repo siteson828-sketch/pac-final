@@ -62,7 +62,7 @@ export default function Pricing() {
       color: '#8A8178',
       gives: '$3.50/month set aside for Asheville kids',
       features: [
-        'Browse 2 million+ artworks from 120+ museums',
+        'Browse artworks from museum collections worldwide',
         'AI-powered search',
         'Gigapixel zoom viewer',
         'Free screen quality downloads',

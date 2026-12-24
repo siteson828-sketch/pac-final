@@ -593,7 +593,7 @@ export default function Home() {
           <p className="hero-eyebrow">Great art, minus the museum ticket</p>
           <h1 className="hero-title">Art for your walls.<br /><em>Art for Asheville&apos;s kids.</em></h1>
           <div className="hero-ornament">
-            {total ? `${Number(total).toLocaleString()} works` : '2M+ works'} · 120+ museums
+            {total ? `${Number(total).toLocaleString()} works` : '2M+ works'} · Museum collections worldwide
           </div>
           <p className="hero-sub">
             Browse the world&apos;s great museums free and order museum-quality prints. Join as a member and 35% of your membership is set aside for arts education for children in Asheville, NC.
@@ -624,12 +624,12 @@ export default function Home() {
           <div className="footer-grid">
             <div>
               <div className="footer-logo">{brand.first} <span>{brand.accent}</span></div>
-              <p className="footer-desc">Museum-quality art for every home. All works public domain — ethically sourced from the world's great collections.</p>
+              <p className="footer-desc">Museum-quality art for every home. Public-domain and openly licensed art from the world's great collections.</p>
             </div>
             <div>
               <div className="footer-col-title">Collections</div>
               {['All Museums', 'Impressionism', 'Baroque', 'Renaissance', 'Modern Art', 'Photography'].map(c => (
-                <a key={c} href="/viewer" className="footer-link">
+                <a key={c} href={c === "All Museums" ? "/viewer" : `/viewer?browse=${encodeURIComponent(c)}`} className="footer-link">
                   {c}
                 </a>
               ))}
@@ -637,7 +637,7 @@ export default function Home() {
             <div>
               <div className="footer-col-title">Museums</div>
               {MUSEUMS.slice(0, 8).map(m => (
-                <a key={m.key} href="/viewer" className="footer-link">{m.label}</a>
+                <a key={m.key} href={`/viewer?museum=${encodeURIComponent(m.key)}`} className="footer-link">{m.label}</a>
               ))}
               <a href="/viewer" className="footer-link">All museums →</a>
             </div>
@@ -645,14 +645,15 @@ export default function Home() {
               <div className="footer-col-title">Info</div>
               <a href="/viewer" className="footer-link">Museum Viewer</a>
               <a href="/api/artworks" className="footer-link">API Access</a>
-              <a className="footer-link" href="#">How Prints Work</a>
-              <a className="footer-link" href="#">Shipping &amp; Returns</a>
-              <a className="footer-link" href="#">About</a>
+              <a className="footer-link" href="/prints">How Prints Work</a>
+              <a className="footer-link" href="/shipping-returns">Shipping &amp; Returns</a>
+              <a className="footer-link" href="/mission">About</a>
+              <a className="footer-link" href="/contact">Contact</a>
             </div>
           </div>
           <div className="footer-bottom">
             <a href="/mission" style={{color:'#A69C8E',marginRight:14}}>Our Mission</a><a href="/terms" style={{color:'#A69C8E',marginRight:14}}>Terms of Service</a><a href="/privacy" style={{color:'#A69C8E'}}>Privacy Policy</a><br/>
-            © 2025 greatartclassics.org · All artwork public domain · Prints fulfilled by Printful · Ships worldwide
+            © Great Art Classics · Prints fulfilled by Printful
             <div style={{fontSize: 12, color: '#6A6058', marginTop: 8}}>
               🎨 35% of every membership is set aside for arts education in Asheville &amp; Buncombe County
             </div>

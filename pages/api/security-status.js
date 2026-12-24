@@ -14,6 +14,7 @@ async function safe(fn, fallback) {
 }
 
 export default async function handler(req, res) {
+  if (!process.env.SYNC_SECRET) return res.status(503).json({ error: 'Unavailable' });
   const ip = clientIp(req);
   if (await isIpBlocked(ip)) return res.status(403).json({ error: 'Temporarily blocked' });
   if (req.query.secret !== process.env.SYNC_SECRET) {
