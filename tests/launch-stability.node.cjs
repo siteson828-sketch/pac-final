@@ -6,8 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-async function loadModule(file, stubs, env = {}) {
-  const context = vm.createContext({ console: { error() {}, log() {} }, process: { env }, Buffer });
+async function loadModule(file, stubs, env = {}, globals = {}) {
+  const context = vm.createContext({ console: { error() {}, log() {} }, process: { env }, Buffer, URLSearchParams, ...globals });
   const module = new vm.SourceTextModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), { context });
   await module.link(async (specifier) => {
     assert.ok(Object.hasOwn(stubs, specifier), 'Unmocked dependency: ' + specifier);
@@ -122,23 +122,24 @@ test('ambiguous historical payment is flagged, never blindly resubmitted', async
   assert.equal(t.counts().createCount, 0);
 });
 
-async function paymentStart({ saveFails = false, invalidAddress = false, variantUnavailable = false, printfulMissing = false } = {}) {
+async function paymentStart({ saveFails = false, invalidAddress = false, variantUnavailable = false, printfulMissing = false, taxFails = false, taxCents = 0 } = {}) {
   let calls = 0;
+  let intentParams;
   const m = await loadModule('pages/api/create-payment-intent.js', {
     'next-auth/next': { getServerSession: async () => ({ user: { id: 7 } }) },
     './auth/[...nextauth]': { authOptions: {} },
-    '../../lib/stripe': { hasStripe: () => true, createPaymentIntent: async () => { calls++; return { id: fixedPi, client_secret: 'fake-secret' }; } },
+    '../../lib/stripe': { hasStripe: () => true, createPaymentIntent: async params => { intentParams = params; calls++; return { id: fixedPi, client_secret: 'fake-secret' }; }, calculateGacOrderTax: async ({ subtotalCents }) => { if (taxFails) throw new Error('invalid address'); return { totalCents: subtotalCents + taxCents, taxCents, calculationId: taxCents ? 'taxcalc_mock' : null, enabled: !!taxCents }; } },
     '../../lib/printful-catalog': { CATALOG: { Print: { printfulProductId: 1 } }, getPrice: () => '18.00' },
     '../../lib/printful': { hasPrintfulKey: () => !printfulMissing, resolveCatalogVariant: async () => variantUnavailable ? { error: 'Unavailable' } : { variant_id: 123 } },
     '../../lib/rate-limit': { checkRateLimit: async () => ({ allowed: true }) },
     '../../lib/sanitize': { cleanStr: v => String(v || ''), isEmail: () => true, sameOrigin: () => true, clientIp: () => '', sanitizeRecipient: () => ({ recipient: invalidAddress ? {} : { name: 'Test', address1: 'Test', city: 'Test', country_code: 'US', zip: '00000' }, errors: [] }) },
-    '../../lib/fulfill': { savePendingOrder: async (_sql, order) => { assert.equal(order.amount_cents, 1800); if (saveFails) throw new Error('DB failure'); } },
+    '../../lib/fulfill': { savePendingOrder: async (_sql, order) => { assert.equal(order.amount_cents, 1800 + taxCents); if (saveFails) throw new Error('DB failure'); } },
     '@neondatabase/serverless': { neon: () => ({}) },
     '../../lib/authdb': { db: () => ({}), getTierForUser: async () => 'free', tierDiscount: () => 0 },
   });
   const res = { status(n) { this.code = n; return this; }, json(body) { this.body = body; return this; } };
   await m.default({ method: 'POST', body: { productName: 'Print', print_url: 'https://example.invalid/image' } }, res);
-  return { ...res, calls };
+  return { ...res, calls, intentParams };
 }
 test('payment startup fails closed when pending order persistence fails', async () => {
   const res = await paymentStart({ saveFails: true });
@@ -265,4 +266,56 @@ test('server rejects unlisted options instead of charging the default price', as
   assert.equal(m.getPrice('Mug', '11oz'), '14.00');
   assert.equal(m.getPrice('Mug', 'unknown'), null);
   assert.equal(m.getPrice('Mug', ''), null);
+});
+
+
+test('tax calculation failure prevents payment credentials and charge attempt', async () => {
+  const res = await paymentStart({taxFails:true});
+  assert.equal(res.code,503);
+  assert.equal(res.calls,0);
+});
+test('tax is added to the persisted order total and linked to Stripe', async () => {
+  const res = await paymentStart({taxCents:126});
+  assert.equal(res.code,200);
+  assert.equal(res.body.subtotal,1800);
+  assert.equal(res.body.tax,126);
+  assert.equal(res.body.amount,1926);
+  assert.equal(res.intentParams.amountCents,1926);
+  assert.equal(res.intentParams.taxCalculationId,'taxcalc_mock');
+});
+test('tax stays disabled by default and does not call Stripe', async () => {
+  const m = await loadModule('lib/stripe.js', {'crypto':{default:crypto}}, {}, {fetch:()=>{throw new Error('Unexpected network')}});
+  const r=await m.calculateGacOrderTax({subtotalCents:1800});
+  assert.equal(r.enabled,false);
+  assert.equal(r.totalCents,1800);
+});
+test('enabled tax requires approved product code, refuses to guess', async () => {
+  const m = await loadModule('lib/stripe.js', {'crypto':{default:crypto}}, {STRIPE_GAC_TAX_ENABLED:'true'}, {fetch:()=>{throw new Error('Unexpected network')}});
+  await assert.rejects(()=>m.calculateGacOrderTax({productName:'Mug',subtotalCents:1800}), /Missing approved product tax code/);
+});
+test('tax request uses shipping address, exclusive amount and explicit code', async () => {
+  const calls=[];
+  const m = await loadModule('lib/stripe.js', {'crypto':{default:crypto}}, {
+    STRIPE_GAC_TAX_ENABLED:'true',STRIPE_SECRET_KEY:'mock',STRIPE_GAC_PRODUCT_TAX_CODES:'{"Mug":"txcd_99999999"}'
+  }, {fetch:async (url,options)=>{
+    calls.push({url,form:Object.fromEntries(new URLSearchParams(options.body))});
+    return {ok:true,json:async()=>url.endsWith('/tax/calculations')?{id:'taxcalc_mock',currency:'usd',amount_total:1926,tax_amount_exclusive:126,tax_amount_inclusive:0}:{id:'pi_mock'}};
+  }});
+  const t = await m.calculateGacOrderTax({productName:'Mug',recipient:{country_code:'US',zip:'00000',address1:'Test',city:'Test',state_code:'NC'},subtotalCents:1800,quantity:2});
+  await m.createPaymentIntent({amountCents:t.totalCents,taxCalculationId:t.calculationId});
+  assert.equal(calls[0].form['customer_details[address_source]'],'shipping');
+  assert.equal(calls[0].form['customer_details[address][state]'],'NC');
+  assert.equal(calls[0].form['line_items[0][tax_behavior]'],'exclusive');
+  assert.equal(calls[0].form['line_items[0][tax_code]'],'txcd_99999999');
+  assert.equal(calls[1].form['hooks[inputs][tax][calculation]'],'taxcalc_mock');
+  assert.equal(calls[1].form.amount,'1926');
+});
+test('recurring membership checkout enables automatic tax only behind GAC flag', async () => {
+  for (const flag of ['false','true']) {
+    let form;
+    const m = await loadModule('lib/stripe.js', {'crypto':{default:crypto}}, {STRIPE_GAC_TAX_ENABLED:flag,STRIPE_SECRET_KEY:'mock'}, {fetch:async (_url,options)=>{form=Object.fromEntries(new URLSearchParams(options.body));return {ok:true,json:async()=>({id:'cs_mock'})}}});
+    await m.createCheckoutSession({priceId:'price_mock',metadata:{store:'greatartclassics'}});
+    assert.equal(form['automatic_tax[enabled]'],flag==='true'?'true':undefined);
+    assert.equal(form['billing_address_collection'],'required');
+  }
 });

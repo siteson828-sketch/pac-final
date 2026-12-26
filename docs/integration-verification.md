@@ -47,3 +47,28 @@ configuration. Confirm with the owner before provisioning or applying variables.
 The Stripe webhook signing secret for the new destination must be set privately
 in Vercel, and the final routing and webhook signature must be verified before
 launch. Old untagged orders require reconciliation rather than automatic replay.
+
+
+## Sales tax preparation (disabled until verified)
+
+The owner operates from North Carolina and incorporated in Delaware. Confirm
+actual state registration with the responsible tax agency or accountant before
+collecting. Stripe Tax head office is pending and no registrations were found.
+Do not add registrations for states where the business is not already registered.
+Do not change the shared account-wide automatic-tax defaults or MyTrace checkout.
+
+Set `STRIPE_GAC_TAX_ENABLED=true` only after the owner's registrations,
+approved product classifications, and sandbox verification are complete.
+Set `STRIPE_GAC_PRODUCT_TAX_CODES` to a JSON object mapping each exact shop
+product name to its confirmed Stripe tax code. No guessed/default code is used.
+Membership prices should use exclusive tax and appropriate confirmed product
+tax codes. The flag enables automatic tax on new GAC subscriptions only. Print
+checkout calculates tax on its discounted merchandise subtotal using the shipping
+address, then attaches that calculation to its Stripe PaymentIntent. It fails
+closed if a code or tax result is unavailable. Displayed payment total includes
+the tax; no separate Stripe tax transaction should be created by the webhook.
+Shipping charges are not yet quoted or tax-calculated; finish shipping setup
+before launch. Tax calculations can incur Stripe fees; sandbox/mock tests only
+until further approval. Do not enable the flag or deploy solely because tests pass.
+
+Reference: https://docs.stripe.com/tax/payment-intent/simplified

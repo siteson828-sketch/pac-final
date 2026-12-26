@@ -101,6 +101,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
   const [coResult, setCoResult] = useState(null);
   const [clientSecret, setClientSecret] = useState(null);
   const [amountCents, setAmountCents]   = useState(null);
+  const [taxBreakdown, setTaxBreakdown] = useState(null);
   const [personalMessage, setPersonalMessage]   = useState('');
   const [personalName, setPersonalName]         = useState('');
   const [personalOccasion, setPersonalOccasion] = useState('');
@@ -137,6 +138,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
     setCoResult(null);
     setClientSecret(null);
     setAmountCents(null);
+    setTaxBreakdown(null);
     setPersonalMessage(''); setPersonalName(''); setPersonalOccasion('');
     stripeRef.current = null;
     elementsRef.current = null;
@@ -217,6 +219,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
       if (!resp.ok) { setCoError(data.error || 'Could not start checkout'); return; }
       setClientSecret(data.client_secret);
       setAmountCents(data.amount);
+      setTaxBreakdown(data.tax_enabled ? { subtotal: data.subtotal, tax: data.tax } : null);
       setCoStep('payment');
       trackGHL('cart_started', { artwork: checkout.art?.title, museum: checkout.art?.source, orderTotal: (data.amount / 100).toFixed(2) });
       fbTrack('InitiateCheckout', { content_name: checkout.art?.title, value: data.amount / 100, currency: 'USD' });
@@ -448,6 +451,12 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
 
           {coStep === 'payment' && (
             <>
+              {taxBreakdown && (
+                <div style={{fontSize:13, lineHeight:1.8, marginBottom:12}}>
+                  <div>Product subtotal: ${(taxBreakdown.subtotal / 100).toFixed(2)}</div>
+                  <div>Sales tax: ${(taxBreakdown.tax / 100).toFixed(2)}</div>
+                </div>
+              )}
               {amountCents != null && (
                 <div className="co-total">
                   <span>{checkout.product.name}{coSize ? ` · ${coSize}` : ''} × {coQty}</span>

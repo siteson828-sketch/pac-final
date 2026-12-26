@@ -1,6 +1,6 @@
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from './auth/[...nextauth]';
-import { hasStripe, createPaymentIntent } from '../../lib/stripe';
+import { hasStripe, createPaymentIntent, calculateGacOrderTax } from '../../lib/stripe';
 import { CATALOG, getPrice } from '../../lib/printful-catalog';
 import { checkRateLimit } from '../../lib/rate-limit';
 import { cleanStr, isEmail, sameOrigin, clientIp, sanitizeRecipient } from '../../lib/sanitize';
@@ -52,7 +52,7 @@ export default async function handler(req, res) {
   try { tier = await getTierForUser(db(), session.user.id); } catch (e) {}
 
   const discount = tierDiscount(tier);
-  const amountCents = Math.round(unitCents * qty * (1 - discount));
+  const subtotalCents = Math.round(unitCents * qty * (1 - discount));
 
   // Validate the recoverable order BEFORE creating payment credentials.
   const { recipient: rcp, errors: rErrs } = sanitizeRecipient(body.recipient);
@@ -70,9 +70,17 @@ export default async function handler(req, res) {
   } catch {
     return res.status(503).json({ error: 'Could not check product availability. Please try again later.' });
   }
+  let tax;
+  try {
+    tax = await calculateGacOrderTax({ productName, recipient: rcp, subtotalCents, quantity: qty });
+  } catch {
+    return res.status(503).json({ error: 'We could not calculate tax for this address. Please check your address or try again later.' });
+  }
+  const amountCents = tax.totalCents;
   try {
     const pi = await createPaymentIntent({
       amountCents,
+      taxCalculationId: tax.calculationId,
       currency: 'usd',
       receiptEmail,
       metadata: { store: 'greatartclassics', order_user_id: String(session.user.id), product: productName, size: size || '', quantity: String(qty), work: work || '', tier, discount: String(discount),
@@ -96,6 +104,9 @@ export default async function handler(req, res) {
       payment_intent_id: pi.id,
       amount: amountCents,
       full_amount: unitCents * qty,
+      subtotal: subtotalCents,
+      tax: tax.taxCents,
+      tax_enabled: tax.enabled,
       discount,
       tier,
       currency: 'usd',
