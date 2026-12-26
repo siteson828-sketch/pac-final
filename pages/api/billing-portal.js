@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 // cancel their plan. Requires auth + an existing Stripe customer on the account.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  if (!hasStripe()) return res.status(501).json({ error: 'Stripe not configured' });
+  if (!hasStripe() || !process.env.STRIPE_GAC_PORTAL_CONFIGURATION) return res.status(501).json({ error: 'The Great Art Classics billing portal is not configured yet.' });
 
   let session = null;
   try { session = await getServerSession(req, res, authOptions); } catch (e) {}
@@ -24,6 +24,7 @@ export default async function handler(req, res) {
     }
     const portal = await createBillingPortalSession({
       customerId: user.stripe_customer_id,
+      configuration: process.env.STRIPE_GAC_PORTAL_CONFIGURATION,
       returnUrl: 'https://www.greatartclassics.org/pricing',
     });
     return res.status(200).json({ url: portal.url });
@@ -34,7 +35,7 @@ export default async function handler(req, res) {
     const needsConfig = /configuration|portal/i.test(e.message);
     return res.status(502).json({
       error: needsConfig
-        ? 'Billing portal is not enabled in Stripe yet (Dashboard → Settings → Billing → Customer portal).'
+        ? 'The Great Art Classics billing portal is not configured yet.'
         : 'Could not open the billing portal. Please try again.',
     });
   }

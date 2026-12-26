@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import Head from 'next/head';
 import { neon } from '@neondatabase/serverless';
-import { useShopGate, PinModal, TradeAccessPanel } from '../../lib/useShopGate';
+import { shapeArtwork } from '../../lib/sanitize';
 import AuthNav from '../../components/AuthNav';
 import CheckoutSheet, { PRODUCTS } from '../../components/CheckoutSheet';
 
@@ -18,25 +18,35 @@ function fmt(s) {
 }
 
 export async function getServerSideProps({ params }) {
+  const id = Number(params.id);
+  if (!/^\d+$/.test(params.id) || !Number.isSafeInteger(id) || id <= 0) return { notFound: true };
+  const sql = neon(process.env.DATABASE_URL);
+  const rows = await sql`SELECT * FROM artworks WHERE id = ${id} AND commercial_ok = true LIMIT 1`;
+  if (!rows.length) return { notFound: true };
+  const row = rows[0];
+  const work = { ...shapeArtwork(row), ...Object.fromEntries(
+    ['dimensions', 'department', 'country', 'movement', 'period'].map(k => [k, row[k] ?? null])
+  ) };
+  let related = [];
   try {
-    const sql = neon(process.env.DATABASE_URL);
-    const rows = await sql`SELECT * FROM artworks WHERE id = ${parseInt(params.id)} LIMIT 1`;
-    if (!rows.length) return { notFound: true };
-    const work = JSON.parse(JSON.stringify(rows[0]));
-
-    const related = await sql`
+    // Use bounded, ordered lookups rather than sorting an entire museum randomly.
+    related = await sql`
       SELECT id, title, artist, date_text, thumb_url, source, rights_label
-      FROM artworks
-      WHERE commercial_ok = true AND thumb_url IS NOT NULL AND thumb_url != ''
-        AND thumb_url NOT LIKE '%artic.edu%'
-        AND source = ${work.source} AND id != ${work.id}
-      ORDER BY RANDOM() LIMIT 4
-    `;
-
-    return { props: { work, related: JSON.parse(JSON.stringify(related)) } };
-  } catch (e) {
-    return { notFound: true };
+      FROM artworks WHERE commercial_ok = true AND thumb_url IS NOT NULL AND thumb_url != ''
+        AND thumb_url NOT LIKE '%artic.edu%' AND source = ${work.source} AND id > ${work.id}
+      ORDER BY id ASC LIMIT 4`;
+    if (related.length < 4) {
+      const earlier = await sql`
+        SELECT id, title, artist, date_text, thumb_url, source, rights_label
+        FROM artworks WHERE commercial_ok = true AND thumb_url IS NOT NULL AND thumb_url != ''
+          AND thumb_url NOT LIKE '%artic.edu%' AND source = ${work.source} AND id < ${work.id}
+        ORDER BY id DESC LIMIT ${4 - related.length}`;
+      related = [...related, ...earlier];
+    }
+  } catch (error) {
+    console.error('Related artwork lookup failed', error.message);
   }
+  return { props: JSON.parse(JSON.stringify({ work, related })) };
 }
 
 const CSS = `
@@ -147,7 +157,7 @@ footer{background:var(--charcoal);color:#B0A898;padding:60px 36px 32px;border-to
 export default function ArtworkPage({ work, related }) {
   const [imgErr, setImgErr] = useState(false);
   const [checkout, setCheckout] = useState(null);  // { product, art } when the checkout sheet is open
-  const gate = useShopGate();
+  const museumLink = `/viewer?museum=${encodeURIComponent(work.source || "")}`;
 
   // Open the shared checkout sheet in place — never navigates off this page.
   const openCheckout = product => setCheckout({ product, art: work });
@@ -175,18 +185,21 @@ export default function ArtworkPage({ work, related }) {
   return (
     <>
       <Head>
-        <title>{metaTitle}</title>
-        <meta name="description" content={metaDesc} />
-        {work.thumb_url && <meta property="og:image" content={work.thumb_url} />}
-        <meta property="og:title" content={metaTitle} />
-        <meta property="og:description" content={metaDesc} />
+        <title key="title">{metaTitle}</title>
+        <meta name="description" content={metaDesc} key="description" />
+        {work.thumb_url && <meta property="og:image" key="og:image" content={work.thumb_url} />}
+        <meta property="og:title" key="og:title" content={metaTitle} />
+        <meta property="og:description" key="og:description" content={metaDesc} />
+        <meta name="twitter:title" key="twitter:title" content={metaTitle} />
+        <meta name="twitter:description" key="twitter:description" content={metaDesc} />
+        {work.thumb_url && <meta name="twitter:image" key="twitter:image" content={work.thumb_url} />}
       </Head>
       <style>{CSS}</style>
 
       {/* NAV */}
       <nav className="nav">
         <a href="/" className="nav-logo">Great Art <span>Classics</span></a>
-        <a href="/#gallery" className="nav-back">← Back to gallery</a>
+        <a href="/viewer" className="nav-back">← Back to gallery</a>
         <span className="nav-spacer" />
         <a href="/api/artworks" className="nav-api">API</a>
         <AuthNav />
@@ -194,9 +207,9 @@ export default function ArtworkPage({ work, related }) {
 
       {/* BREADCRUMB */}
       <div className="breadcrumb">
-        <a href="/">Gallery</a>
+        <a href="/viewer">Gallery</a>
         <span className="breadcrumb-sep">›</span>
-        <a href={`/#gallery`}>{fmt(work.source)}</a>
+        <a href={museumLink}>{fmt(work.source)}</a>
         <span className="breadcrumb-sep">›</span>
         <span className="breadcrumb-current">{work.title}</span>
       </div>
@@ -206,12 +219,12 @@ export default function ArtworkPage({ work, related }) {
         <div className="detail-img-panel">
           {!imgErr && (work.full_url || work.thumb_url) ? (
             <img
-              src={work.full_url || work.thumb_url}
+              src={work.thumb_url || work.full_url}
               alt={work.title}
               className="detail-img"
               onError={e => {
-                if (work.thumb_url && e.target.src !== work.thumb_url) {
-                  e.target.src = work.thumb_url;
+                if (work.full_url && e.currentTarget.getAttribute('src') !== work.full_url) {
+                  e.currentTarget.src = work.full_url;
                 } else {
                   setImgErr(true);
                 }
@@ -252,7 +265,7 @@ export default function ArtworkPage({ work, related }) {
             )}
             <div className="meta-item">
               <label>Rights</label>
-              <span style={{ color: 'var(--gold)' }}>{work.rights_label || 'CC0 — Public Domain'}</span>
+              <span style={{ color: 'var(--gold)' }}>{work.rights_label || 'Check museum source for rights'}</span>
             </div>
             <div className="meta-item">
               <label>Collection</label>
@@ -269,8 +282,8 @@ export default function ArtworkPage({ work, related }) {
 
           <div className="divider" />
 
-          {gate.shopUnlocked ? (
-            <>
+          <>
+              <p style={{fontSize:13,marginBottom:14}}>Order with a free account; paid membership is optional.</p>
               <div className="products-label">Order as</div>
               <div className="products-grid">
                 {PRODUCTS.map(p => (
@@ -284,12 +297,9 @@ export default function ArtworkPage({ work, related }) {
               <div className="detail-cta">
                 <button className="cta-btn cta-primary" onClick={() => openCheckout(PRODUCTS[0])}>Order a Print →</button>
               </div>
+              <p style={{fontSize:12,marginTop:14}}><a href="/shipping-returns">Shipping &amp; returns</a></p>
+              {/^https?:\/\//i.test(work.full_url || '') && <a href={work.full_url} target="_blank" rel="noopener noreferrer">View full-resolution image</a>}
             </>
-          ) : (
-            <>
-              <TradeAccessPanel gate={gate} />
-            </>
-          )}
         </div>
       </div>
 
@@ -321,22 +331,22 @@ export default function ArtworkPage({ work, related }) {
         <div className="footer-inner">
           <div>
             <div className="footer-logo">Great Art <span>Classics</span></div>
-            <p className="footer-desc">Museum-quality art for every home. All works public domain.</p>
+            <p className="footer-desc">Museum-quality art from public-domain and openly licensed collections.</p>
           </div>
           <div>
             <div className="footer-col-title">Browse</div>
-            <a href="/" className="footer-link">All collections</a>
-            <a href="/#gallery" className="footer-link">{fmt(work.source)}</a>
+            <a href="/viewer" className="footer-link">All collections</a>
+            <a href={museumLink} className="footer-link">{fmt(work.source)}</a>
           </div>
           <div>
             <div className="footer-col-title">Info</div>
             <a href="/api/artworks" className="footer-link">API Access</a>
-            <a href="#" className="footer-link">How Prints Work</a>
-            <a href="#" className="footer-link">Shipping &amp; Returns</a>
+            <a href="/prints" className="footer-link">How Prints Work</a>
+            <a href="/shipping-returns" className="footer-link">Shipping &amp; Returns</a>
           </div>
         </div>
         <div className="footer-bottom">
-          © 2025 greatartclassics.org · All artwork public domain · Prints fulfilled by Printful
+          © Great Art Classics · Prints fulfilled by Printful
           <div style={{fontSize: 12, color: '#6A6058', marginTop: 8}}>
             🎨 35% of every membership is set aside for arts education in Asheville &amp; Buncombe County
           </div>
@@ -346,8 +356,7 @@ export default function ArtworkPage({ work, related }) {
       {/* CHECKOUT — shared in-place sheet (Stripe or no-charge draft) */}
       <CheckoutSheet checkout={checkout} onClose={() => setCheckout(null)} />
 
-      {/* PIN MODAL — trade access */}
-      <PinModal gate={gate} />
+
     </>
   );
 }

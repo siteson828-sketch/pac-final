@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useShopGate, PinModal, TradeAccessPanel } from '../lib/useShopGate';
 import AuthNav from '../components/AuthNav';
 import CheckoutSheet, { PRODUCTS } from '../components/CheckoutSheet';
 import { loadIdentity } from '../lib/identity';
@@ -464,7 +463,6 @@ export default function Viewer() {
   const [addingLive, setAddingLive] = useState(null);  // id of a live work being added to catalog
   const osdRef  = useRef(null);
   const osdInst = useRef(null);
-  const gate = useShopGate();
 
   // --- checkout (shared CheckoutSheet) ---
   const [checkout, setCheckout] = useState(null);  // { product, art } when the sheet is open
@@ -631,7 +629,7 @@ export default function Viewer() {
       const w = data.works || [];
       if (append) setWorks(prev => [...prev, ...w]);
       else { setWorks(w); setImgErrors({}); }
-      setHasMore(w.length === 48);
+      setHasMore(ord !== 'random' && w.length === 48);
       if (!append) setCollCount(w.length < 48 ? w.length : null);
     } catch (e) { console.error(e); }
     setLoading(false);
@@ -699,8 +697,18 @@ export default function Viewer() {
   // chosen, so this cannot race with another load.
   useEffect(() => {
     try {
-      const q = (new URLSearchParams(window.location.search).get('q') || '').trim().slice(0, 200);
-      if (q) { setSearch(q); doAISearch(q); }
+      const params = new URLSearchParams(window.location.search);
+      const museum = (params.get('museum') || '').trim().slice(0, 200);
+      const browse = (params.get('browse') || '').trim().slice(0, 200);
+      const q = (params.get('q') || '').trim().slice(0, 200);
+      if (museum) handleSelect(ALL_MUSEUMS.find(m => m.source === museum) || { source: museum, label: museum });
+      else if (browse) {
+        const selection = { source: browse, label: browse, searchMode: true };
+        setSelected(selection);
+        setSortOrder('recent');
+        loadWorks(selection, GENRES[0], 'recent');
+      }
+      else if (q) { setSearch(q); doAISearch(q); }
     } catch (e) {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -788,7 +796,7 @@ export default function Viewer() {
           <div className="sidebar-head">
             <a href="/" className="sidebar-logo">Great Art <span>Classics</span></a>
             <div className="sidebar-sub">
-              {totalDb ? `${Number(totalDb).toLocaleString()} works` : `${ALL_MUSEUMS.length} institutions`}
+              {totalDb ? `${Number(totalDb).toLocaleString()} works` : "Museum collections"}
             </div>
           </div>
           <div className="sidebar-scroll">
@@ -955,7 +963,7 @@ export default function Viewer() {
                 <div className="empty-title">World Museums</div>
                 <div className="empty-sub">
                   Select a museum from the sidebar, or use the curator's search above.
-                  {totalDb && ` ${Number(totalDb).toLocaleString()} works across ${ALL_MUSEUMS.length} institutions.`}
+                  {totalDb && ` ${Number(totalDb).toLocaleString()} works across museum collections worldwide.`}
                 </div>
               </div>
             ) : (loading || aiSearching) && works.length === 0 ? (
@@ -1140,7 +1148,7 @@ export default function Viewer() {
               <div className="divider" />
               <div className="meta-row">
                 {modal.medium && <div className="meta-item"><label>Medium</label><span>{modal.medium}</span></div>}
-                <div className="meta-item"><label>Rights</label><span className="meta-rights">{modal.rights_label || 'CC0'}</span></div>
+                <div className="meta-item"><label>Rights</label><span className="meta-rights">{modal.rights_label || 'Check museum source for rights'}</span></div>
                 {modal.department && <div className="meta-item"><label>Dept.</label><span>{modal.department}</span></div>}
               </div>
               {modal.bio && (
@@ -1150,25 +1158,22 @@ export default function Viewer() {
                 </>
               )}
               <div className="divider" />
-              {gate.shopUnlocked ? (
-                <>
+              <>
+                  <p style={{fontSize:13,marginBottom:12}}>Order with a free account; membership is optional.</p>
                   <div className="prod-label">Order as</div>
                   <div className="prod-grid">
                     {PRODUCTS.map(p => (
-                      <div
+                      <button type="button"
                         key={p.name}
                         className="prod-item"
                         onClick={() => setCheckout({ product: p, art: modal })}
                       >
                         <div className="prod-name">{p.name}</div>
                         <div className="prod-price">{p.price}</div>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </>
-              ) : (
-                <TradeAccessPanel gate={gate} />
-              )}
               <div className="divider" />
               <div className="modal-links">
                 <a href={`/artwork/${modal.id}`} className="mlink mlink-primary">View full page →</a>
@@ -1228,8 +1233,6 @@ export default function Viewer() {
         onOrdered={(art, product) => removeFromCart(cartKey(art, product))}
       />
 
-      {/* PIN MODAL — trade access */}
-      <PinModal gate={gate} />
 
     </>
   );

@@ -40,10 +40,11 @@ const COPY = {
 
 export default async function handler(req, res) {
   const authed =
-    req.headers.authorization === 'Bearer ' + process.env.CRON_SECRET ||
-    req.query.secret === process.env.SYNC_SECRET;
+    (!!process.env.CRON_SECRET && req.headers.authorization === 'Bearer ' + process.env.CRON_SECRET) ||
+    (!!process.env.SYNC_SECRET && req.query.secret === process.env.SYNC_SECRET);
   if (!authed) return res.status(401).json({ error: 'Unauthorized' });
 
+  if (!hasEmail() || !process.env.MAIL_POSTAL_ADDRESS?.trim()) return res.status(503).json({ error: 'Marketing email configuration incomplete' });
   const type = req.query.type || 'day1';
   const copy = COPY[type];
   if (!copy) return res.status(400).json({ error: 'unknown type', valid: Object.keys(COPY) });

@@ -15,4 +15,10 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url><loc>https://www.greatartclassics.org/mission</loc></url>
+  <url><loc>https://www.greatartclassics.org/prints</loc></url>
+  <url><loc>https://www.greatartclassics.org/shipping-returns</loc></url>
+  <url><loc>https://www.greatartclassics.org/contact</loc></url>
+  <url><loc>https://www.greatartclassics.org/terms</loc></url>
+  <url><loc>https://www.greatartclassics.org/privacy</loc></url>
 </urlset>

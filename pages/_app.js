@@ -25,13 +25,13 @@ const SITE = 'https://www.greatartclassics.org';
 const OG_IMAGE = SITE + '/og-image.png';
 const DEFAULT_META = {
   title: 'Great Art Classics — Museum-Quality Public-Domain Art Prints',
-  description: 'Browse 2M+ public-domain artworks from 120+ world museums and order museum-quality prints. 35% of every membership supports arts education for children in Asheville & Buncombe County, NC.',
+  description: 'Browse public-domain and openly licensed artworks from museum collections and order museum-quality prints. 35% of every membership supports arts education for children in Asheville & Buncombe County, NC.',
 };
 const PAGE_META = {
   '/': DEFAULT_META,
   '/viewer': {
     title: 'Browse by Museum — Great Art Classics',
-    description: 'Explore 2M+ public-domain artworks from 120+ museums worldwide — the Met, Rijksmuseum, Art Institute of Chicago, Smithsonian and more — in a deep-zoom viewer.',
+    description: 'Explore public-domain and openly licensed artworks from museums worldwide — the Met, Rijksmuseum, Art Institute of Chicago, Smithsonian and more — in a deep-zoom viewer.',
   },
   '/pricing': {
     title: 'Membership & Pricing — Great Art Classics',
@@ -85,7 +85,8 @@ function track(path) {
 export default function App({ Component, pageProps }) {
   const router = useRouter();
   const meta = PAGE_META[router.pathname] || DEFAULT_META;
-  const canonical = SITE + (router.pathname === '/' ? '' : router.pathname);
+  const routePath = router.pathname.includes('[') ? router.asPath.split(/[?#]/)[0] : router.pathname;
+  const canonical = SITE + (routePath === '/' ? '' : routePath);
 
   useEffect(() => {
     track(window.location.pathname + window.location.search);

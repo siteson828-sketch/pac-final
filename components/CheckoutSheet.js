@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { saveIdentity, loadIdentity } from '../lib/identity';
 import { fbTrack } from '../lib/fbpixel';
+import { getPrice } from '../lib/printful-catalog';
 
 // Shared checkout sheet — Stripe Elements when configured, otherwise a no-charge
 // draft order. Ported verbatim from the viewer's in-place flow so every surface
@@ -100,6 +101,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
   const [coResult, setCoResult] = useState(null);
   const [clientSecret, setClientSecret] = useState(null);
   const [amountCents, setAmountCents]   = useState(null);
+  const [taxBreakdown, setTaxBreakdown] = useState(null);
   const [personalMessage, setPersonalMessage]   = useState('');
   const [personalName, setPersonalName]         = useState('');
   const [personalOccasion, setPersonalOccasion] = useState('');
@@ -136,6 +138,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
     setCoResult(null);
     setClientSecret(null);
     setAmountCents(null);
+    setTaxBreakdown(null);
     setPersonalMessage(''); setPersonalName(''); setPersonalOccasion('');
     stripeRef.current = null;
     elementsRef.current = null;
@@ -216,6 +219,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
       if (!resp.ok) { setCoError(data.error || 'Could not start checkout'); return; }
       setClientSecret(data.client_secret);
       setAmountCents(data.amount);
+      setTaxBreakdown(data.tax_enabled ? { subtotal: data.subtotal, tax: data.tax } : null);
       setCoStep('payment');
       trackGHL('cart_started', { artwork: checkout.art?.title, museum: checkout.art?.source, orderTotal: (data.amount / 100).toFixed(2) });
       fbTrack('InitiateCheckout', { content_name: checkout.art?.title, value: data.amount / 100, currency: 'USD' });
@@ -231,6 +235,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
     if (!stripeRef.current || !elementsRef.current) return;
     setCoBusy(true);
     setCoError(null);
+    let paymentSucceeded = false;
     try {
       const { error, paymentIntent } = await stripeRef.current.confirmPayment({
         elements: elementsRef.current,
@@ -241,6 +246,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
         setCoError(`Payment ${paymentIntent?.status || 'not completed'}`);
         return;
       }
+      paymentSucceeded = true;
       const art = checkout.art;
       let sessionToken = null;
       try { sessionToken = (await fetch('/api/order-token').then(r => r.json())).token; } catch (e) {}
@@ -273,7 +279,12 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
         if (onOrdered) { try { onOrdered(checkout.art, checkout.product); } catch (e) {} }
       }
     } catch (e) {
-      setCoError(e.message);
+      if (paymentSucceeded) {
+        setCoResult({ ok: false, msg: 'Payment received. We could not load order confirmation. Please do not pay again; contact support if you need help.' });
+        setCoStep('result');
+      } else {
+        setCoError(e.message);
+      }
     } finally {
       setCoBusy(false);
     }
@@ -318,8 +329,10 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
   if (!checkout) return null;
 
   // Signed-out buyers sign in FIRST (before filling anything in), then come straight back here.
-  const needsSignIn = coStep === 'details' && (authStatus === 'unauthenticated' || signedOut);
-  const here = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/';
+  const needsSignIn = coStep === 'details' && (authStatus !== 'authenticated' || signedOut);
+  const here = checkout.art?.id ? `/artwork/${encodeURIComponent(checkout.art.id)}` : (typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/');
+  const unitPrice = getPrice(checkout.product.name, coSize || checkout.product.sizes?.[0]);
+  const basePrice = unitPrice == null ? NaN : Number(unitPrice) * coQty;
   const rememberChoice = () => {
     try { sessionStorage.setItem('gac_pending_checkout', JSON.stringify({ path: here, product: checkout.product.name, size: coSize })); } catch (e) {}
   };
@@ -342,7 +355,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
             <div style={{ padding: '22px 4px 6px', textAlign: 'center' }}>
               <div style={{ fontFamily: 'var(--serif)', fontSize: 22, marginBottom: 8 }}>{signedOut ? 'Please sign in again to finish' : 'Sign in to order'}</div>
               <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--muted-solid)', margin: '0 0 18px' }}>
-                {signedOut ? 'Your session ended. ' : ''}It takes under a minute, and it keeps your orders and member savings in one place. Your choice is saved, so you&apos;ll come right back to this print.
+                {signedOut ? 'Your session ended. ' : ''}A free account keeps your orders and member savings in one place. A paid membership is not required. Your selection is saved on this device during sign-in.
               </p>
               <a href={'/sign-in?callbackUrl=' + cb} onClick={rememberChoice} className="co-btn" style={{ display: 'block', textDecoration: 'none', textAlign: 'center', boxSizing: 'border-box', marginBottom: 10 }}>Sign in</a>
               <a href={'/sign-up?callbackUrl=' + cb} onClick={rememberChoice} style={{ display: 'block', textDecoration: 'none', textAlign: 'center', boxSizing: 'border-box', padding: '13px', border: '1px solid currentColor', borderRadius: 'var(--radius)', fontSize: 12, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase' }}>Create an account</a>
@@ -368,6 +381,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
                   <button onClick={() => setCoQty(q => Math.min(25, q + 1))} aria-label="Increase">+</button>
                 </div>
               </div>
+              {Number.isFinite(basePrice) && <div style={{fontSize:13,marginBottom:12}}>Product subtotal before member discounts: <strong>${basePrice.toFixed(2)}</strong> USD</div>}
               <div className="co-divider" />
               {[['name', 'Full name'], ['email', 'Email'], ['phone', 'Phone (optional)'], ['address1', 'Address'], ['city', 'City'],
                 ['state_code', 'State / Province'], ['zip', 'ZIP / Postal'], ['country_code', 'Country code (e.g. US)']].map(([k, label]) => (
@@ -381,10 +395,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
                   />
                 </div>
               ))}
-              <label htmlFor="co-sms" style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,lineHeight:1.5,color:'#5E574E',margin:'-4px 0 16px',cursor:'pointer'}}>
-                <input id="co-sms" type="checkbox" checked={!!ship.sms_updates} disabled={!ship.phone} onChange={e => setShip(s => ({ ...s, sms_updates: e.target.checked }))} style={{marginTop:2,width:16,height:16,flexShrink:0}} />
-                <span>Text me updates about this order (confirmation and shipping). Optional and not required to buy. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. Needs a phone number above. See our <a href="/privacy" target="_blank" rel="noopener" style={{color:'inherit'}}>Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener" style={{color:'inherit'}}>Terms</a>.</span>
-              </label>
+              <p style={{fontSize:12,marginBottom:16}}>Review our <a href="/shipping-returns" target="_blank" rel="noopener noreferrer">shipping and returns policy</a> before ordering.</p>
               <div style={{marginBottom:16,padding:14,background:'#F5F0E8',borderRadius:8}}>
                 <div style={{fontSize:11,textTransform:'uppercase',letterSpacing:'.1em',color:'#8A8178',marginBottom:10}}>
                   🎁 Personalize this order (optional)
@@ -432,7 +443,7 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
               </button>
               <div className="co-note">
                 {STRIPE_PK
-                  ? 'Secure payment by Stripe. Prints fulfilled by Printful, shipped worldwide.'
+                  ? 'Secure payment by Stripe. Prints fulfilled by Printful.'
                   : 'Checkout is not fully configured yet — continues to a no-charge draft order.'}
               </div>
             </>
@@ -440,6 +451,12 @@ export default function CheckoutSheet({ checkout, onClose, onOrdered }) {
 
           {coStep === 'payment' && (
             <>
+              {taxBreakdown && (
+                <div style={{fontSize:13, lineHeight:1.8, marginBottom:12}}>
+                  <div>Product subtotal: ${(taxBreakdown.subtotal / 100).toFixed(2)}</div>
+                  <div>Sales tax: ${(taxBreakdown.tax / 100).toFixed(2)}</div>
+                </div>
+              )}
               {amountCents != null && (
                 <div className="co-total">
                   <span>{checkout.product.name}{coSize ? ` · ${coSize}` : ''} × {coQty}</span>

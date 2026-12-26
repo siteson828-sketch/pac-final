@@ -266,7 +266,7 @@ export function GivingBanner() {
 export function TrustStrip({ total }) {
   const items = [
     [total ? Number(total).toLocaleString() : '2M+', 'artworks'],
-    ['120+', 'world museums'],
+    ['Global', 'museum collections'],
     ['300 dpi', 'print-ready art'],
     ['35%', 'set aside for kids'],
   ];
@@ -286,7 +286,7 @@ export function TrustStrip({ total }) {
 
 export function HowItWorks() {
   const steps = [
-    ['1', 'Find art you love', 'Search 2 million+ works from 120+ world museums. Browsing, AI search and deep zoom are free.'],
+    ['1', 'Find art you love', 'Search artworks from museum collections worldwide. Browsing, AI search and deep zoom are free.'],
     ['2', 'Take it home', 'Order a museum-quality print, canvas, mug, tote and more. Made and shipped by Printful.'],
     ['3', 'Back a kid’s art class', 'Join as a member and 35% of your membership is set aside for arts education for children in Asheville & Buncombe County.', true],
   ];
